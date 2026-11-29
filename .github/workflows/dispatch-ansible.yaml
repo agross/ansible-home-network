@@ -6,7 +6,7 @@ on:
       - closed
   push:
     branches:
-      - master
+      - main
 
 jobs:
   affected-roles:
