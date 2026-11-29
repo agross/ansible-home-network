@@ -19,3 +19,11 @@ node_exporter_extras:
   - role: zfs_exporter
     port: 9134
     job: zfs
+
+ipmi_exporter_modules:
+  default:
+    collectors:
+      - bmc
+      - ipmi
+      - chassis
+      - sel
