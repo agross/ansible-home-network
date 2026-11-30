@@ -18,6 +18,9 @@ port={{ dns_server_ports.dnsmasq | mandatory }}
 # Define upstream DNS server (dnscrypt-proxy).
 server=127.0.0.1#{{ dns_server_ports.dnscrypt | mandatory }}
 
+# Retry unanswered queries before Docker's DNS timeout.
+fast-dns-retry=500,3000
+
 # Reject (and log) addresses from upstream nameservers which are in the private
 # ranges. This blocks an attack where a browser behind a firewall is used to
 # probe machines on the local network.
