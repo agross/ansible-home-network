@@ -1,0 +1,59 @@
+proxmox:
+  host: pve-ogd
+  type: lxc
+  id: 107
+  tags:
+    - service
+  protection: true
+  startup: order=50
+  ostemplate: local:vztmpl/fedora-44-default_20260713_amd64.tar.xz
+  hookscript: lxc-fedora.sh
+  features:
+    - nesting=1
+    - fuse=1
+  password: "{{ vault_proxmox_default_root_password }}"
+  ssh_public_key_github_account: agross
+  memory: 8192
+  netif:
+    net0: >-
+      name={{ interfaces.lan.device }},ip={{
+        (interfaces.lan.ip4.address ~ '/' ~ interfaces.lan.ip4.prefix) |
+        ansible.utils.ipaddr('host/prefix')
+      }},gw={{
+        network_gateway.ip4
+      }},ip6={{
+        (interfaces.lan.ip6.address ~ '/' ~ interfaces.lan.ip6.prefix) |
+        ansible.utils.ipaddr('host/prefix')
+      }},gw6={{
+        network_gateway.ip6
+      }},bridge=vmbr0
+  disk_volume:
+    storage: local-zfs
+    size: 15
+    options:
+      mountoptions: discard;noatime
+  mount_volumes:
+    - host_path: /rpool/tank/victoria-logs/app
+      mountpoint: /data/victoria-logs/app
+      options:
+        mountoptions: discard;noatime
+
+  custom:
+    - reason: systemd kernel mounts
+      # https://www.enricobassetti.it/2023/05/proxmox-lxc-systemd-and-linux-capabilities/
+      key: lxc.cap.drop
+      value: sys_rawio
+
+# https://docs.ansible.com/ansible/latest/collections/community/general/zfs_module.html
+# The `snapshot` key enables sanoid snapshots, either using
+# zfs_snapshot_default_dataset_settings or the settings defined here.
+zfs_datasets:
+  rpool/tank/victoria-logs/app:
+    chown:
+      owner: 100000
+      group: 100000
+    options:
+      recordsize: 1M
+      compression: lz4
+      logbias: throughput
+      primarycache: metadata
