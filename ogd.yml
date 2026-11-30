@@ -67,6 +67,14 @@
     - role: frigate
       tags: frigate
 
+- name: Hosted services on watchtower-ogd
+  hosts: watchtower-ogd
+  become: true
+  gather_facts: false
+  roles:
+    - role: victoria-logs
+      tags: victoria-logs
+
 - name: Hosted services
   hosts: finn
   become: true

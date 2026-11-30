@@ -1,0 +1,38 @@
+- name: Copy templates
+  ansible.builtin.import_tasks: copy-templates.yml
+  vars:
+    directory: ../templates
+    target: "{{ victoria_logs_root }}"
+    notify_: Reload victoria-logs service
+    files:
+      systemd/**:
+        notify_: Restart victoria-logs service
+
+- name: Update docker-compose images
+  ansible.builtin.import_tasks:
+    file: docker-compose-update.yml
+  vars:
+    directory: "{{ victoria_logs_root }}"
+    pull: true
+    build: true
+    notify_: Reload victoria-logs service
+
+- name: Install systemd units
+  ansible.builtin.import_tasks: systemd-install-units.yml
+  vars:
+    directory: "{{ victoria_logs_root }}/systemd"
+    local_units: templates/systemd
+    notify_: Reload victoria-logs service
+
+- name: Start service
+  ansible.builtin.systemd:
+    state: started
+    enabled: true
+    name: "{{ item }}"
+    daemon_reload: true
+  loop: "{{ systemd_units_autostart }}"
+  register: victoria_logs_started
+
+- name: Register with loadbalancer
+  ansible.builtin.import_tasks:
+    file: register-with-loadbalancer.yml

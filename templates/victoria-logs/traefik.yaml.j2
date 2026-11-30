@@ -1,0 +1,31 @@
+# {{ ansible_managed }}
+http:
+  routers:
+    {{ ansible_role_name }}:
+      entrypoints: https
+      rule: Host(`{{ victoria_logs_domain }}`)
+      service: {{ ansible_role_name }}
+      middlewares:
+        - {{ ansible_role_name }}-ipallowlist
+
+  middlewares:
+    {{ ansible_role_name }}-ipallowlist:
+      ipAllowList:
+        sourceRange:
+          - 127.0.0.1/32
+          - {{ hostvars['gateway-home'].network.ip4 }}
+          - {{ hostvars['gateway-home'].network.ip6 }}
+          - {{ hostvars['gateway-home'].network.wireguard.ip4 }}
+          - {{ hostvars['gateway-home'].network.wireguard.ip6 }}
+          - {{ hostvars['gateway-ogd'].network.ip4 }}
+          - {{ hostvars['gateway-ogd'].network.ip6 }}
+          - {{ hostvars['gateway-ogd'].network.wireguard.ip4 }}
+          - {{ hostvars['gateway-ogd'].network.wireguard.ip6 }}
+          - fe80::/10
+          - fc00::/7
+
+  services:
+    {{ ansible_role_name }}:
+      loadBalancer:
+        servers:
+          - url: http://{{ interfaces.lan.ip4.address }}:9428

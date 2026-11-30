@@ -1,0 +1,1 @@
+victoria_logs_domain: "victorialogs.{{ network.domain }}"

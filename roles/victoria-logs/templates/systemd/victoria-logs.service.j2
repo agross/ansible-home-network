@@ -1,0 +1,23 @@
+[Unit]
+Description=VictoriaLogs
+BindsTo=docker.service
+After=docker.service
+OnFailure=unit-status-mail@%n.service
+
+[Service]
+WorkingDirectory={{ victoria_logs_root }}
+
+ExecStartPre=/usr/bin/docker compose config
+ExecStart=/usr/bin/docker compose up
+ExecStop=/usr/bin/docker compose stop
+
+ExecReload=/usr/bin/docker compose up --detach
+
+Restart=always
+RestartSec=30s
+
+# Docker Compose can return 130 when interrupted.
+SuccessExitStatus=130
+
+[Install]
+WantedBy=multi-user.target

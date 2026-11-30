@@ -1,0 +1,6 @@
+victoria_logs_root: /data/victoria-logs
+
+victoria_logs_syslog_timezone: Europe/Berlin
+
+victoria_logs_retention_period: 14d
+victoria_logs_max_disk_usage_bytes: 20GiB

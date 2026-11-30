@@ -2,8 +2,9 @@ dns_cname_records:
   - "adguard.{{ network.domain }}"
   - "dnscrypt.{{ network.domain }}"
   - "cockpit.{{ network.domain }}"
-
   - "influxdb.{{ network.domain }}"
+  - "{{ prometheus_domain | ansible.builtin.mandatory }}"
+  - "{{ victoria_logs_domain | ansible.builtin.mandatory }}"
 
   - "iobroker.{{ network.domain }}"
   - "lovelace.{{ network.domain }}"
@@ -12,5 +13,3 @@ dns_cname_records:
 
   - "{{ frigate_domain | ansible.builtin.mandatory }}"
   - "{{ frigate_go2rtc_domain | ansible.builtin.mandatory }}"
-
-  - "{{ prometheus_domain | ansible.builtin.mandatory }}"

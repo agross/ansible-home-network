@@ -1,0 +1,11 @@
+- name: Restart victoria-logs service
+  when: victoria_logs_started is not changed
+  ansible.builtin.systemd:
+    name: victoria-logs.service
+    state: restarted
+
+- name: Reload victoria-logs service
+  when: victoria_logs_started is not changed
+  ansible.builtin.systemd_service:
+    name: victoria-logs.service
+    state: reloaded

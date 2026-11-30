@@ -26,13 +26,12 @@ dns_cname_records:
   - "{{ commafeed_domain | ansible.builtin.mandatory }}"
   - "{{ feedr_domain | ansible.builtin.mandatory }}"
   - "{{ freshrss_domain | ansible.builtin.mandatory }}"
+  - "{{ harbor_domain | ansible.builtin.mandatory }}"
+  - "{{ prometheus_domain | ansible.builtin.mandatory }}"
+  - "{{ renovate_domain | ansible.builtin.mandatory }}"
   - "{{ tandoor_domain | ansible.builtin.mandatory }}"
   - "{{ vaultwarden_domain | ansible.builtin.mandatory }}"
-  - "{{ prometheus_domain | ansible.builtin.mandatory }}"
-
-  - "{{ renovate_domain | ansible.builtin.mandatory }}"
-
-  - "{{ harbor_domain | ansible.builtin.mandatory }}"
+  - "{{ victoria_logs_domain | ansible.builtin.mandatory }}"
 
   - "{{ hermes_domain | ansible.builtin.mandatory }}"
   - "api.{{ hermes_domain }}"

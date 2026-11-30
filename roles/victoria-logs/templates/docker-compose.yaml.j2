@@ -1,0 +1,31 @@
+services:
+  app:
+    image: victoriametrics/victoria-logs:v1.55.0
+    command:
+      - -storageDataPath=/victoria-logs-data
+
+      - -retentionPeriod={{ victoria_logs_retention_period }}
+      - -retention.maxDiskSpaceUsageBytes={{ victoria_logs_max_disk_usage_bytes }}
+
+      - -journald.useRemoteIP=true
+
+      - -syslog.listenAddr.udp=:1514
+      - -syslog.timezone={{ victoria_logs_syslog_timezone }}
+      - -syslog.useRemoteIP.udp=true
+    ports:
+      # HTTP API.
+      - 9428:9428/tcp
+      # Syslog.
+      - 514:1514/udp
+    volumes:
+      - ./app:/victoria-logs-data
+    healthcheck:
+      test:
+        - CMD
+        - /victoria-logs-prod
+        - -healthcheck
+      start_period: 30s
+      start_interval: 2s
+      interval: 60s
+      timeout: 3s
+      retries: 10

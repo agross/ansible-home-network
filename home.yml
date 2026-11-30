@@ -118,6 +118,14 @@
     - role: clear-temp-share
       tags: clear-temp-share
 
+- name: Hosted services on watchtower-home
+  hosts: watchtower-home
+  become: true
+  gather_facts: false
+  roles:
+    - role: victoria-logs
+      tags: victoria-logs
+
 - name: Hermes Agent
   hosts: hermes
   become: true
