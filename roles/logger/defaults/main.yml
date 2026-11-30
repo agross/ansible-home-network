@@ -1,4 +1,4 @@
-logger_root: "/data/{{ ansible_role_name }}"
+logger_root: /data/logger
 
 logger_install_grafana: true
 

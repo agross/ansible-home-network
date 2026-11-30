@@ -1,4 +1,4 @@
-gitlab_root: "/data/{{ ansible_role_name }}"
+gitlab_root: /data/gitlab
 
 gitlab_ssh_port: 10022
 

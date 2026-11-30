@@ -1,4 +1,4 @@
-frigate_root: "/data/{{ ansible_role_name }}"
+frigate_root: /data/frigate
 
 # renovate: github-releases=AlexxIT/go2rtc
 frigate_go2rtc_release_version: v1.10.0

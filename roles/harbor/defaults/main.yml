@@ -1,4 +1,4 @@
-harbor_root: "/data/{{ ansible_role_name }}"
+harbor_root: /data/harbor
 
 # renovate: github-releases=goharbor/harbor depName=Harbor
 harbor_installer_version: v2.16.0
