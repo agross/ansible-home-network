@@ -8,7 +8,7 @@ OnFailure=unit-status-mail@%n.service
 WorkingDirectory={{ hermes_root }}
 RuntimeDirectory=hermes-agent
 
-ExecStartPre=/usr/bin/docker compose config
+ExecStartPre=/usr/bin/docker compose config --quiet
 ExecStart=/usr/bin/docker compose up
 ExecStop=/usr/bin/docker compose stop
 
