@@ -58,8 +58,8 @@
   vars:
     url: https://api.github.com/repos/dbro/frigate-detector-edgetpu-yolo9/releases
     release: "{{ frigate_yolov9_release_version }}"
-    asset_name_regex: "^{{ frigate_yolov9_release_file }}$"
-    dest: "{{ frigate_root }}/app/model_cache/{{ frigate_yolov9_release_file }}"
+    asset_name_regex: "^{{ frigate_yolov9_release_file_regex }}$"
+    dest: "{{ frigate_root }}/app/model_cache/yolov9-s-relu6_320_int8_edgetpu.tflite"
     mode: "644"
     notify_: Restart frigate service
 
