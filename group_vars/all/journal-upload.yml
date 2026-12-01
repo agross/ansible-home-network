@@ -1,0 +1,7 @@
+journal_remote_host: "{{ hostvars['watchtower-' ~ site].inventory_hostname }}"
+journal_remote_port: 9428
+
+# Must include port.
+# https://github.com/systemd/systemd/issues/39869
+journal_upload_endpoint: >-
+  http://{{ journal_remote_host }}:{{ journal_remote_port }}/insert/journald

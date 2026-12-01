@@ -14,7 +14,7 @@ services:
       - -syslog.useRemoteIP.udp=true
     ports:
       # HTTP API.
-      - 9428:9428/tcp
+      - {{ journal_remote_port }}:9428/tcp
       # Syslog.
       - 514:1514/udp
     volumes:

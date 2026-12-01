@@ -1,0 +1,43 @@
+- name: Install systemd journal uploader
+  ansible.builtin.package:
+    name: systemd-journal-remote
+    state: present
+
+- name: Configure the SELinux port type for journal uploads
+  when: ansible_facts.selinux.status != 'disabled'
+  block:
+    - name: Install SELinux policy management bindings
+      ansible.builtin.package:
+        name: python3-policycoreutils
+        state: present
+
+    - name: Label the journal receiver TCP port
+      community.general.seport:
+        ports:
+          - "{{ journal_remote_port }}"
+        proto: tcp
+        setype: journal_remote_port_t
+        state: present
+
+- name: Create journal upload configuration directory
+  ansible.builtin.file:
+    path: /etc/systemd/journal-upload.conf.d
+    state: directory
+    owner: 0
+    group: 0
+    mode: "755"
+
+- name: Configure upload to the site's journal receiver
+  ansible.builtin.template:
+    src: victoria-logs.conf.j2
+    dest: /etc/systemd/journal-upload.conf.d/100-victoria-logs.conf
+    owner: 0
+    group: 0
+    mode: "644"
+  notify: Restart systemd journal uploader
+
+- name: Enable and start systemd journal uploader
+  ansible.builtin.systemd_service:
+    name: systemd-journal-upload.service
+    enabled: true
+    state: started

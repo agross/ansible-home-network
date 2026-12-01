@@ -1,0 +1,4 @@
+- name: Restart systemd journal uploader
+  ansible.builtin.systemd_service:
+    name: systemd-journal-upload.service
+    state: restarted

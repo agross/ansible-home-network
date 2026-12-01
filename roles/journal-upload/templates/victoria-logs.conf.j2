@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+[Upload]
+URL={{ journal_upload_endpoint }}
+
+TrustedCertificateFile={{ journal_upload_ca_file }}
+
+# No client auth.
+ServerKeyFile=-
+ServerCertificateFile=-

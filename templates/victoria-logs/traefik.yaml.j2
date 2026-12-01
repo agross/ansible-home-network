@@ -28,4 +28,4 @@ http:
     {{ ansible_role_name }}:
       loadBalancer:
         servers:
-          - url: http://{{ interfaces.lan.ip4.address }}:9428
+          - url: http://{{ interfaces.lan.ip4.address }}:{{ journal_remote_port}}

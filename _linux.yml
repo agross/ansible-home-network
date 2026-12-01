@@ -56,3 +56,5 @@
         - apt
         - dnf
         - updates
+    - role: journal-upload
+      tags: journal-upload
