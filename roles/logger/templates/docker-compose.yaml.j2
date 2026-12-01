@@ -72,6 +72,8 @@ services:
       GF_SMTP_EHLO_IDENTITY: {{ logger_grafana_domain }}
       GF_SMTP_FROM_ADDRESS: grafana@{{ logger_grafana_smtp_user | ansible.builtin.split('@', 1) | last }}
       {% endif %}
+
+      GF_INSTALL_PLUGINS: victoriametrics-logs-datasource
     ports:
       - "3000:3000"
     volumes:
