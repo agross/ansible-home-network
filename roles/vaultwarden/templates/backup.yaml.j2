@@ -30,22 +30,22 @@ postgresql_databases:
     options: --quote-all-identifiers
     pg_dump_command: >-
       docker compose --project-directory {{ vaultwarden_root | ansible.builtin.quote }}
-                     exec
-                     --no-TTY
-                     db
-                     pg_dump
+      exec
+      --no-TTY
+      db
+      pg_dump
     pg_restore_command: >-
       docker compose --project-directory {{ vaultwarden_root | ansible.builtin.quote }}
-                     exec
-                     --no-TTY
-                     db
-                     pg_restore
+      exec
+      --no-TTY
+      db
+      pg_restore
     psql_command: >-
       docker compose --project-directory {{ vaultwarden_root | ansible.builtin.quote }}
-                     exec
-                     --no-TTY
-                     db
-                     psql
+      exec
+      --no-TTY
+      db
+      psql
 
 # List of one or more command hooks to execute, triggered at particular points
 # during borgmatic's execution. For each command hook, specify one of "before"
@@ -67,9 +67,9 @@ commands:
     run:
       - >-
         docker compose --project-directory {{ vaultwarden_root | ansible.builtin.quote }}
-                       up
-                       --wait
-                       db
+        up
+        --wait
+        db
 
 # Configuration for a monitoring integration with Healthchecks. Create an
 # account at https://healthchecks.io (or self-host Healthchecks) if you'd like

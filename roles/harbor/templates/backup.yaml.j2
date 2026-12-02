@@ -31,22 +31,22 @@ postgresql_databases:
     options: --quote-all-identifiers
     pg_dump_command: >-
       docker compose --project-directory {{ (harbor_installer_directory ~ '/harbor') | ansible.builtin.quote }}
-                     exec
-                     --no-TTY
-                     postgresql
-                     pg_dump
+      exec
+      --no-TTY
+      postgresql
+      pg_dump
     pg_restore_command: >-
       docker compose --project-directory {{ (harbor_installer_directory ~ '/harbor') | ansible.builtin.quote }}
-                     exec
-                     --no-TTY
-                     postgresql
-                     pg_restore
+      exec
+      --no-TTY
+      postgresql
+      pg_restore
     psql_command: >-
       docker compose --project-directory {{ (harbor_installer_directory ~ '/harbor') | ansible.builtin.quote }}
-                     exec
-                     --no-TTY
-                     postgresql
-                     psql
+      exec
+      --no-TTY
+      postgresql
+      psql
 
 # List of one or more command hooks to execute, triggered at particular points
 # during borgmatic's execution. For each command hook, specify one of "before"
@@ -68,9 +68,9 @@ commands:
     run:
       - >-
         docker compose --project-directory {{ (harbor_installer_directory ~ '/harbor') | ansible.builtin.quote }}
-                       up
-                       --wait
-                       postgresql
+        up
+        --wait
+        postgresql
 
 # Configuration for a monitoring integration with Healthchecks. Create an
 # account at https://healthchecks.io (or self-host Healthchecks) if you'd like
