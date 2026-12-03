@@ -125,6 +125,8 @@
   roles:
     - role: victoria-logs
       tags: victoria-logs
+    - role: grafana
+      tags: grafana
 
 - name: Hermes Agent
   hosts: hermes

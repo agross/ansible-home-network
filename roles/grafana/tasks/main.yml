@@ -1,0 +1,73 @@
+- name: Ensure backup healthcheck exists
+  ansible.builtin.import_tasks:
+    file: healthcheck.yml
+  vars:
+    healthcheck_name: "{{ ansible_role_name }}"
+    healthcheck_tags:
+      - "site:{{ site }}"
+      - "host:{{ inventory_hostname }}"
+
+- name: Copy templates
+  ansible.builtin.import_tasks:
+    file: copy-templates.yml
+  vars:
+    directory: ../templates
+    target: "{{ grafana_root }}"
+    notify_: Reload grafana service
+    files:
+      systemd/**:
+        notify_: Restart grafana service
+      backup.j2:
+        owner: 0
+        group: 0
+        mode: "750"
+      restore.j2:
+        owner: 0
+        group: 0
+        mode: "750"
+      docker-compose.yaml.j2:
+        owner: 0
+        group: 0
+        mode: "600"
+
+- name: Update docker-compose images
+  ansible.builtin.import_tasks:
+    file: docker-compose-update.yml
+  vars:
+    directory: "{{ grafana_root }}"
+    pull: true
+    build: true
+    notify_: Reload grafana service
+
+- name: Restore from backup if requested
+  when: restore is defined
+  ansible.builtin.import_tasks:
+    file: restore.yml
+  vars:
+    restore_target_dir: "{{ grafana_root }}"
+
+- name: Symlink backup configuration
+  ansible.builtin.file:
+    state: link
+    src: "{{ grafana_root }}/backup.yaml"
+    path: /etc/borgmatic.d/{{ ansible_role_name }}.yaml
+
+- name: Install systemd units
+  ansible.builtin.import_tasks: systemd-install-units.yml
+  vars:
+    directory: "{{ grafana_root }}/systemd"
+    local_units: templates/systemd
+    notify_: Restart grafana service
+
+- name: Start systemd units
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+    daemon_reload: true
+  loop: "{{ systemd_units_autostart }}"
+  register: grafana_started
+
+- name: Register with loadbalancer
+  ansible.builtin.import_tasks:
+    file: register-with-loadbalancer.yml

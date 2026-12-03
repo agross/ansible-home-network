@@ -38,6 +38,11 @@ proxmox:
       options:
         mountoptions: discard;noatime
 
+    - host_path: /tank/grafana/app
+      mountpoint: /data/grafana/app
+      options:
+        mountoptions: discard;noatime
+
   custom:
     - reason: systemd kernel mounts
       # https://www.enricobassetti.it/2023/05/proxmox-lxc-systemd-and-linux-capabilities/
@@ -57,3 +62,11 @@ zfs_datasets:
       recordsize: 1M
       logbias: throughput
       primarycache: metadata
+
+  tank/grafana/app:
+    snapshot:
+    chown:
+      owner: 100472
+      group: 100000
+    options:
+      recordsize: 4K

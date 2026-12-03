@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# vim: set ft=jinja-shell ts=2 sw=2 et:
+
+set -euo pipefail
+
+target={{ grafana_root | ansible.builtin.quote }}/backups
+mkdir --parents -- "$target"
+
+# renovate: docker=alpine/sqlite
+sqlite_version=3.53.4
+
+docker container \
+       run \
+       --rm \
+       --volume {{ grafana_root | ansible.builtin.quote }}/app:/data:ro \
+       "alpine/sqlite:$sqlite_version" \
+       /data/grafana.db \
+       .dump \
+  > "$target/db.sql.tmp"
+
+mv -- "$target/db.sql.tmp" "$target/db.sql"

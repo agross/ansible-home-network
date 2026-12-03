@@ -11,7 +11,7 @@ dns_cname_records:
   - "{{ immich_domain | mandatory }}"
   - "{{ immich_mediakit_domain | mandatory }}"
 
-  - "{{ logger_grafana_domain | ansible.builtin.mandatory }}"
+  - "{{ grafana_domain | ansible.builtin.mandatory }}"
   - "influxdb.{{ network.domain }}"
 
   - "iobroker.{{ network.domain }}"

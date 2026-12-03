@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# vim: set ft=jinja-shell ts=2 sw=2 et:
+
+set -euo pipefail
+
+cd -- {{ grafana_root | ansible.builtin.quote }}
+
+target={{ grafana_root | ansible.builtin.quote }}/app
+
+grafana() {
+  rm -rf -- "${target:?}"/{*,.*}
+
+  # renovate: docker=alpine/sqlite
+  local sqlite_version=3.53.4
+
+  # Restore using sqlite container.
+  docker container \
+         run \
+         --interactive \
+         --rm \
+         --volume "$target:/data" \
+         "alpine/sqlite:$sqlite_version" \
+         -bail /data/grafana.db \
+    < {{ grafana_root | ansible.builtin.quote }}/backups/db.sql
+
+  # Fix permissions.
+  chown --reference="$target" -- "$target/grafana.db"
+  chmod 600 "$target/grafana.db"
+}
+
+grafana

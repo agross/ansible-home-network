@@ -1,0 +1,14 @@
+- name: Restart grafana service
+  when: grafana_started is not changed
+  ansible.builtin.systemd:
+    name: grafana.service
+    state: restarted
+  register: grafana_restarted
+
+- name: Reload grafana service
+  when:
+    - grafana_started is not changed
+    - (grafana_restarted | default({})) is not changed
+  ansible.builtin.systemd:
+    name: grafana.service
+    state: reloaded
