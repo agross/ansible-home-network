@@ -49,6 +49,7 @@ proxmox:
 # zfs_snapshot_default_dataset_settings or the settings defined here.
 zfs_datasets:
   rpool/tank/victoria-logs/app:
+    snapshot:
     chown:
       owner: 100000
       group: 100000
