@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# vim: set ft=jinja-shell ts=2 sw=2 et:
+
+set -euo pipefail
+
+cd -- {{ influxdb_root | ansible.builtin.quote }}
+
+target={{ influxdb_root | ansible.builtin.quote }}/backups
+
+cleanup() {
+  printf 'Cleaning up InfluxDB backup directory.\n'
+  # Directory needs to be kept because it is mounted on the InfluxDB container.
+  rm -rf -- "${target:?}"/{*,.*}
+}
+
+influxdb() {
+  docker compose \
+         exec \
+         app \
+         influx backup \
+                --compression=none \
+                /backups
+}
+
+trap cleanup ERR SIGINT SIGTERM
+
+cleanup
+influxdb

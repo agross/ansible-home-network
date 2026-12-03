@@ -1,11 +1,11 @@
 [Unit]
-Description=InfluxDB + Grafana Logger
+Description=InfluxDB
 BindsTo=docker.service
 After=docker.service
 OnFailure=unit-status-mail@%n.service
 
 [Service]
-WorkingDirectory={{ logger_root }}
+WorkingDirectory={{ influxdb_root }}
 
 ExecStartPre=/usr/bin/docker compose config --quiet
 ExecStart=/usr/bin/docker compose up

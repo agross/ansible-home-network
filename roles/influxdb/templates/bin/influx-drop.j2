@@ -4,7 +4,7 @@
 set -euo pipefail
 
 influxdb=(docker compose \
-                 --project-name logger \
+                 --project-directory {{ influxdb_root | ansible.builtin.quote }} \
                  exec \
                  --no-TTY \
                  influxdb)

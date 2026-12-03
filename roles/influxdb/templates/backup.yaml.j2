@@ -7,12 +7,12 @@
 # the configuration file.
 constants:
   name: {{ ansible_role_name }}
-  unit: logger.service
+  unit: influxdb.service
 
 # List of source directories and files to back up. Globs and tildes
 # are expanded. Do not backslash spaces in path names.
 source_directories: !retain
-  - {{ logger_root }}/backups
+  - {{ influxdb_root }}/backups
 
 # List of one or more command hooks to execute, triggered at particular points
 # during borgmatic's execution. For each command hook, specify one of "before"
@@ -24,7 +24,7 @@ commands:
     when:
       - create
     run:
-      - {{ logger_root }}/backup
+      - {{ influxdb_root }}/backup
 
   - before: action
     when:
@@ -41,7 +41,7 @@ commands:
     states:
       - finish
     run:
-      - {{ logger_root }}/restore
+      - {{ influxdb_root }}/restore
 
 # Configuration for a monitoring integration with Healthchecks. Create an
 # account at https://healthchecks.io (or self-host Healthchecks) if you'd like

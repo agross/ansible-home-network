@@ -1,0 +1,28 @@
+services:
+  app:
+    image: influxdb:2.10.1-alpine
+
+    restart: unless-stopped
+    environment:
+      INFLUXD_LOG_LEVEL: error
+      INFLUXD_REPORTING_DISABLED: true
+    ports:
+      - "8086:8086"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./backups:/backups
+      - ./app/config:/etc/influxdb2
+      - ./app/data:/var/lib/influxdb2
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - --server-response
+        - --output-document
+        - /dev/null
+        - http://localhost:8086/ping
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 3s

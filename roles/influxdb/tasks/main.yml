@@ -12,60 +12,65 @@
     file: copy-templates.yml
   vars:
     directory: ../templates
-    target: "{{ logger_root }}"
-    notify_: Reload logger service
+    target: "{{ influxdb_root }}"
+    notify_: Reload influxdb service
     files:
       systemd/**:
-        notify_: Restart logger service
+        notify_: Restart influxdb service
       backup.j2:
-        mode: "700"
+        owner: 0
+        group: 0
+        mode: "750"
       restore.j2:
-        mode: "700"
-      docker-compose.yaml.j2:
-        mode: "640"
+        owner: 0
+        group: 0
+        mode: "750"
+      bin/**:
+        owner: 0
+        group: 0
+        mode: "755"
 
 - name: Update docker-compose images
   ansible.builtin.import_tasks:
     file: docker-compose-update.yml
   vars:
-    directory: "{{ logger_root }}"
+    directory: "{{ influxdb_root }}"
     pull: true
     build: true
-    notify_: Reload logger service
+    notify_: Reload influxdb service
 
 - name: Restore from backup if requested
   when: restore is defined
   ansible.builtin.import_tasks:
     file: restore.yml
   vars:
-    restore_target_dir: "{{ logger_root }}"
+    restore_target_dir: "{{ influxdb_root }}"
 
 - name: Symlink InfluxDB scripts
   ansible.builtin.file:
     state: link
-    src: "{{ logger_root }}/bin/{{ item }}"
+    src: "{{ influxdb_root }}/bin/{{ item }}"
     path: "/usr/local/bin/{{ item }}"
-  loop:
-    - influx-drop
-    - influx-measurements
-    - influx-rename
+  loop: >-
+    {{
+      query('ansible.builtin.fileglob', role_path ~ '/templates/bin/*') |
+      map('ansible.builtin.basename') |
+      map('ansible.builtin.regex_replace', '\.j2$', '') |
+      sort
+    }}
 
 - name: Symlink backup configuration
   ansible.builtin.file:
     state: link
-    src: "{{ logger_root }}/backup.yaml"
+    src: "{{ influxdb_root }}/backup.yaml"
     path: /etc/borgmatic.d/{{ ansible_role_name }}.yaml
-
-- name: Update InfluxDB 1 to 2
-  ansible.builtin.import_tasks:
-    file: influxdb-upgrade-1-to-2.yml
 
 - name: Install systemd units
   ansible.builtin.import_tasks: systemd-install-units.yml
   vars:
-    directory: "{{ logger_root }}/systemd"
+    directory: "{{ influxdb_root }}/systemd"
     local_units: templates/systemd
-    notify_: Restart logger service
+    notify_: Restart influxdb service
 
 - name: Start systemd units
   ansible.builtin.systemd:
@@ -74,7 +79,7 @@
     enabled: true
     daemon_reload: true
   loop: "{{ systemd_units_autostart }}"
-  register: logger_started
+  register: influxdb_started
 
 - name: Register with loadbalancer
   ansible.builtin.import_tasks:

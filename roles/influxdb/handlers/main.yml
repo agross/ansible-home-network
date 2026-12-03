@@ -1,0 +1,14 @@
+- name: Restart influxdb service
+  when: influxdb_started is not changed
+  ansible.builtin.systemd:
+    name: influxdb.service
+    state: restarted
+  register: influxdb_restarted
+
+- name: Reload influxdb service
+  when:
+    - influxdb_started is not changed
+    - (influxdb_restarted | default({})) is not changed
+  ansible.builtin.systemd:
+    name: influxdb.service
+    state: reloaded

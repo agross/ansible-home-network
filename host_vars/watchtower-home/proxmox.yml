@@ -43,6 +43,19 @@ proxmox:
       options:
         mountoptions: discard;noatime
 
+    - host_path: /tank/influxdb/app/config
+      mountpoint: /data/influxdb/app/config
+      options:
+        mountoptions: discard;noatime
+    - host_path: /tank/influxdb/app/data
+      mountpoint: /data/influxdb/app/data
+      options:
+        mountoptions: discard;noatime
+    - host_path: /tank/influxdb/backups
+      mountpoint: /data/influxdb/backups
+      options:
+        mountoptions: discard;noatime
+
   custom:
     - reason: systemd kernel mounts
       # https://www.enricobassetti.it/2023/05/proxmox-lxc-systemd-and-linux-capabilities/
@@ -70,3 +83,26 @@ zfs_datasets:
       group: 100000
     options:
       recordsize: 4K
+
+  tank/influxdb/app:
+    snapshot: |
+      {{ zfs_snapshot_default_dataset_settings }}
+      process_children_only = yes
+  tank/influxdb/app/config:
+    chown:
+      owner: 101000
+      group: 101000
+    options:
+      recordsize: 128K
+  tank/influxdb/app/data:
+    chown:
+      owner: 101000
+      group: 101000
+    options:
+      recordsize: 128K
+  tank/influxdb/backups:
+    chown:
+      owner: 100000
+      group: 100000
+    options:
+      recordsize: 1M

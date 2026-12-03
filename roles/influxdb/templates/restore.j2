@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# vim: set ft=jinja-shell ts=2 sw=2 et:
+
+set -euo pipefail
+
+cd -- {{ influxdb_root | ansible.builtin.quote }}
+
+influxdb() {
+  docker compose up \
+                 --wait \
+                 influxdb
+
+  # Initialization is required for a full restore to succeed.
+  docker compose exec \
+                 influxdb \
+                 influx \
+                 setup --username admin \
+                       --password 12345678 \
+                       --org overwritten-by-restore \
+                       --bucket overwritten-by-restore \
+                       --retention 0 \
+                       --force
+
+  docker compose exec \
+                 influxdb \
+                 influx \
+                 restore \
+                 --full \
+                 --operator-token {{ influxdb_init_admin_token | ansible.builtin.quote }} \
+                 /backups
+}
+
+influxdb
