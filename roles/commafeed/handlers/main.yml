@@ -3,9 +3,12 @@
   ansible.builtin.systemd:
     name: commafeed.service
     state: restarted
+  register: commafeed_restarted
 
 - name: Reload commafeed service
-  when: commafeed_started is not changed
+  when:
+    - commafeed_started is not changed
+    - (commafeed_restarted | default({})) is not changed
   ansible.builtin.systemd:
     name: commafeed.service
     state: reloaded

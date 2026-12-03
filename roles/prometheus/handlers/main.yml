@@ -3,9 +3,12 @@
   ansible.builtin.systemd:
     name: "{{ ansible_role_name }}.service"
     state: restarted
+  register: prometheus_restarted
 
 - name: Reload prometheus service
-  when: prometheus_started is not changed
+  when:
+    - prometheus_started is not changed
+    - (prometheus_restarted | default({})) is not changed
   ansible.builtin.systemd:
     name: "{{ ansible_role_name }}.service"
     state: reloaded

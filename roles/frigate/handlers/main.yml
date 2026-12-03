@@ -3,9 +3,12 @@
   ansible.builtin.systemd:
     name: frigate.service
     state: restarted
+  register: frigate_restarted
 
 - name: Reload frigate service
-  when: frigate_started is not changed
+  when:
+    - frigate_started is not changed
+    - (frigate_restarted | default({})) is not changed
   ansible.builtin.systemd:
     name: frigate.service
     state: reloaded

@@ -3,9 +3,12 @@
   ansible.builtin.systemd:
     name: nextcloud.service
     state: restarted
+  register: nextcloud_restarted
 
 - name: Reload nextcloud service
-  when: nextcloud_started is not changed
+  when:
+    - nextcloud_started is not changed
+    - (nextcloud_restarted | default({})) is not changed
   ansible.builtin.systemd:
     name: nextcloud.service
     state: reloaded

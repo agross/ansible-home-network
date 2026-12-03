@@ -3,9 +3,12 @@
   ansible.builtin.systemd:
     name: tandoor.service
     state: restarted
+  register: tandoor_restarted
 
 - name: Reload tandoor service
-  when: tandoor_started is not changed
+  when:
+    - tandoor_started is not changed
+    - (tandoor_restarted | default({})) is not changed
   ansible.builtin.systemd:
     name: "{{ ansible_role_name }}.service"
     state: reloaded

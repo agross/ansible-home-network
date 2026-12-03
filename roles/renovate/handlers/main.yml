@@ -3,9 +3,12 @@
   ansible.builtin.systemd:
     name: renovate.service
     state: restarted
+  register: renovate_restarted
 
 - name: Reload renovate service
-  when: renovate_started is not changed
+  when:
+    - renovate_started is not changed
+    - (renovate_restarted | default({})) is not changed
   ansible.builtin.systemd:
     name: renovate.service
     state: reloaded

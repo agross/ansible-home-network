@@ -3,9 +3,12 @@
   ansible.builtin.systemd:
     name: vaultwarden.service
     state: restarted
+  register: vaultwarden_restarted
 
 - name: Reload vaultwarden service
-  when: vaultwarden_started is not changed
+  when:
+    - vaultwarden_started is not changed
+    - (vaultwarden_restarted | default({})) is not changed
   ansible.builtin.systemd:
     name: vaultwarden.service
     state: reloaded

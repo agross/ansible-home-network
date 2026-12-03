@@ -3,9 +3,12 @@
   ansible.builtin.systemd:
     name: hermes-agent.service
     state: restarted
+  register: hermes_restarted
 
 - name: Reload hermes-agent service
-  when: hermes_started is not changed
+  when:
+    - hermes_started is not changed
+    - (hermes_restarted | default({})) is not changed
   ansible.builtin.systemd:
     name: hermes-agent.service
     state: reloaded

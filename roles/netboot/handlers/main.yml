@@ -3,9 +3,12 @@
   ansible.builtin.systemd:
     name: netboot.service
     state: restarted
+  register: netboot_restarted
 
 - name: Reload netboot service
-  when: netboot_started is not changed
+  when:
+    - netboot_started is not changed
+    - (netboot_restarted | default({})) is not changed
   ansible.builtin.systemd:
     name: netboot.service
     state: reloaded

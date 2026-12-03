@@ -3,9 +3,12 @@
   ansible.builtin.systemd:
     name: banking.service
     state: restarted
+  register: banking_restarted
 
 - name: Reload banking service
-  when: banking_started is not changed
+  when:
+    - banking_started is not changed
+    - (banking_restarted | default({})) is not changed
   ansible.builtin.systemd:
     name: banking.service
     state: reloaded

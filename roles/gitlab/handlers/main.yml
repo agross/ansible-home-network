@@ -3,9 +3,12 @@
   ansible.builtin.systemd:
     name: gitlab.service
     state: restarted
+  register: gitlab_restarted
 
 - name: Reload gitlab service
-  when: gitlab_started is not changed
+  when:
+    - gitlab_started is not changed
+    - (gitlab_restarted | default({})) is not changed
   ansible.builtin.systemd:
     name: gitlab.service
     state: reloaded

@@ -3,9 +3,12 @@
   ansible.builtin.systemd:
     name: mqtt.service
     state: restarted
+  register: mqtt_restarted
 
 - name: Reload mqtt service
-  when: mqtt_started is not changed
+  when:
+    - mqtt_started is not changed
+    - (mqtt_restarted | default({})) is not changed
   ansible.builtin.systemd:
     name: mqtt.service
     state: reloaded

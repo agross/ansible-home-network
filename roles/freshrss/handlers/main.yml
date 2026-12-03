@@ -3,9 +3,12 @@
   ansible.builtin.systemd:
     name: freshrss.service
     state: restarted
+  register: freshrss_restarted
 
 - name: Reload freshrss service
-  when: freshrss_started is not changed
+  when:
+    - freshrss_started is not changed
+    - (freshrss_restarted | default({})) is not changed
   ansible.builtin.systemd:
     name: freshrss.service
     state: reloaded

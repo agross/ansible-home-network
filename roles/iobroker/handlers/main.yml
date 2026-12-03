@@ -3,9 +3,12 @@
   ansible.builtin.systemd:
     name: iobroker.service
     state: restarted
+  register: iobroker_restarted
 
 - name: Reload iobroker service
-  when: iobroker_started is not changed
+  when:
+    - iobroker_started is not changed
+    - (iobroker_restarted | default({})) is not changed
   ansible.builtin.systemd:
     name: iobroker.service
     state: reloaded

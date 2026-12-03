@@ -3,9 +3,12 @@
   ansible.builtin.systemd:
     name: immich.service
     state: restarted
+  register: immich_restarted
 
 - name: Reload immich service
-  when: immich_started is not changed
+  when:
+    - immich_started is not changed
+    - (immich_restarted | default({})) is not changed
   ansible.builtin.systemd:
     name: immich.service
     state: reloaded

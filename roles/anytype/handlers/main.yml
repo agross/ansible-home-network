@@ -3,9 +3,12 @@
   ansible.builtin.systemd:
     name: anytype.service
     state: restarted
+  register: anytype_restarted
 
 - name: Reload anytype service
-  when: anytype_started is not changed
+  when:
+    - anytype_started is not changed
+    - (anytype_restarted | default({})) is not changed
   ansible.builtin.systemd:
     name: anytype.service
     state: reloaded

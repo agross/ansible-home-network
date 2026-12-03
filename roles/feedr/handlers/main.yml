@@ -3,15 +3,12 @@
   ansible.builtin.systemd:
     name: feedr.service
     state: restarted
-
-- name: Restart feedr service
-  when: feedr_started is not changed
-  ansible.builtin.systemd:
-    name: feedr.service
-    state: restarted
+  register: feedr_restarted
 
 - name: Reload feedr service
-  when: feedr_started is not changed
+  when:
+    - feedr_started is not changed
+    - (feedr_restarted | default({})) is not changed
   ansible.builtin.systemd:
     name: feedr.service
     state: reloaded
