@@ -51,6 +51,19 @@ proxmox:
       options:
         mountoptions: discard;noatime
 
+    - host_path: /rpool/tank/prometheus/app
+      mountpoint: /data/prometheus/app
+      options:
+        mountoptions: discard;noatime
+    - host_path: /rpool/tank/prometheus/app/data
+      mountpoint: /data/prometheus/app/data
+      options:
+        mountoptions: discard;noatime
+    - host_path: /rpool/tank/prometheus/backups
+      mountpoint: /data/prometheus/backups
+      options:
+        mountoptions: discard;noatime
+
   custom:
     - reason: systemd kernel mounts
       # https://www.enricobassetti.it/2023/05/proxmox-lxc-systemd-and-linux-capabilities/
@@ -88,6 +101,24 @@ zfs_datasets:
     options:
       recordsize: 128K
   rpool/tank/influxdb/backups:
+    chown:
+      owner: 100000
+      group: 100000
+    options:
+      recordsize: 1M
+
+  rpool/tank/prometheus/app:
+    snapshot:
+    chown:
+      owner: 100000
+      group: 100000
+  rpool/tank/prometheus/app/data:
+    chown:
+      owner: 165534
+      group: 165534
+    options:
+      recordsize: 128K
+  rpool/tank/prometheus/backups:
     chown:
       owner: 100000
       group: 100000

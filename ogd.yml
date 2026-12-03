@@ -76,6 +76,8 @@
       tags: victoria-logs
     - role: influxdb
       tags: influxdb
+    - role: prometheus
+      tags: prometheus
 
 - name: Hosted services
   hosts: finn
@@ -88,5 +90,3 @@
       tags: mqtt
     - role: iobroker
       tags: iobroker
-    - role: prometheus
-      tags: prometheus

@@ -112,19 +112,6 @@ proxmox:
       options:
         mountoptions: discard;noatime
 
-    - host_path: /tank/prometheus/app
-      mountpoint: /data/prometheus/app
-      options:
-        mountoptions: discard;noatime
-    - host_path: /tank/prometheus/app/data
-      mountpoint: /data/prometheus/app/data
-      options:
-        mountoptions: discard;noatime
-    - host_path: /tank/prometheus/backups
-      mountpoint: /data/prometheus/backups
-      options:
-        mountoptions: discard;noatime
-
     - host_path: /tank/renovate/app
       mountpoint: /data/renovate/app
       options:
@@ -309,21 +296,6 @@ zfs_datasets:
     options:
       prefetch: none
       recordsize: 8K
-
-  tank/prometheus/app:
-    chown:
-      owner: 100000
-      group: 100000
-  tank/prometheus/app/data:
-    chown:
-      owner: 165534
-      group: 165534
-  tank/prometheus/backups:
-    chown:
-      owner: 100000
-      group: 100000
-    options:
-      recordsize: 1M
 
   tank/renovate/app:
     chown:

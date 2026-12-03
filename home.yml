@@ -93,8 +93,6 @@
       tags: tandoor
     - role: vaultwarden
       tags: vaultwarden
-    - role: prometheus
-      tags: prometheus
     - role: renovate
       tags: renovate
     - role: harbor
@@ -127,6 +125,8 @@
       tags: grafana
     - role: influxdb
       tags: influxdb
+    - role: prometheus
+      tags: prometheus
 
 - name: Hermes Agent
   hosts: hermes

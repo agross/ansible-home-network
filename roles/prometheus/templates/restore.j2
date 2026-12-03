@@ -6,11 +6,13 @@ set -euo pipefail
 cd -- {{ prometheus_root | ansible.builtin.quote }}
 
 prometheus() {
-  rm -rf -- {{ prometheus_root | ansible.builtin.quote }}/app/data
-
   docker compose down \
                  --volumes \
                  app
+
+  # Keep the dataset mounted at the data directory.
+  local data={{ prometheus_root | ansible.builtin.quote }}/app/data
+  rm -rf -- "${data:?}"/{*,.*}
 
   docker compose create \
                  app
