@@ -55,6 +55,5 @@ zfs_datasets:
       group: 100000
     options:
       recordsize: 1M
-      compression: lz4
       logbias: throughput
       primarycache: metadata
