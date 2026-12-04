@@ -15,6 +15,9 @@ Environment=INWX_USERNAME={{ inwx_acme_username | ansible.builtin.mandatory }}
 Environment=INWX_PASSWORD={{ inwx_acme_password | ansible.builtin.mandatory }}
 {% elif traefik_acme_type == 'desec' %}
 Environment=DESEC_TOKEN={{ desec_acme_token | ansible.builtin.mandatory }}
+{% if traefik_desec_propagation_timeout is defined %}
+Environment=DESEC_PROPAGATION_TIMEOUT={{ traefik_desec_propagation_timeout | community.general.to_seconds | int }}
+{% endif %}
 {% endif %}
 
 ExecStart={{ traefik_root | ansible.builtin.quote }}/bin/traefik \
@@ -59,6 +62,9 @@ ExecStart=/usr/bin/docker container \
                           --env 'INWX_PASSWORD={{ inwx_acme_password | ansible.builtin.mandatory }}' \
                           {% elif traefik_acme_type == 'desec' %}
                           --env 'DESEC_TOKEN={{ desec_acme_token | ansible.builtin.mandatory }}' \
+                          {% if traefik_desec_propagation_timeout is defined %}
+                          --env 'DESEC_PROPAGATION_TIMEOUT={{ traefik_desec_propagation_timeout | community.general.to_seconds | int }}' \
+                          {% endif %}
                           {% endif %}
                           --add-host=host.docker.internal:host-gateway \
                           --health-cmd 'traefik healthcheck' \
