@@ -10,9 +10,6 @@ scrape_configs:
         regex: ^node_uname_info;(.+)$
         target_label: nodename
         replacement: gw:$1
-    basic_auth:
-      username: {{ prometheus_gw_username }}
-      password: {{ prometheus_gw_password }}
     file_sd_configs:
       - files:
         - gw-node/*.yml
@@ -25,9 +22,6 @@ scrape_configs:
         replacement: cadvisor
       - target_label: tenant
         replacement: gw
-    basic_auth:
-      username: {{ prometheus_gw_username }}
-      password: {{ prometheus_gw_password }}
     file_sd_configs:
       - files:
         - gw-cadvisor/*.yml
@@ -38,9 +32,6 @@ scrape_configs:
         replacement: systemd
       - target_label: tenant
         replacement: gw
-    basic_auth:
-      username: {{ prometheus_gw_username }}
-      password: {{ prometheus_gw_password }}
     file_sd_configs:
       - files:
         - gw-systemd/*.yml
@@ -51,9 +42,6 @@ scrape_configs:
         replacement: app
       - target_label: tenant
         replacement: gw
-    basic_auth:
-      username: {{ prometheus_gw_app_username }}
-      password: {{ prometheus_gw_app_password }}
     file_sd_configs:
       - files:
         - gw-app/*.yml

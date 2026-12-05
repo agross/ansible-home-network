@@ -1,0 +1,5 @@
+- targets:
+    - "{{ hetzner_wireguard.peers['gw-cloud'].address }}:8082"
+  labels:
+    instance: gw:cloud
+    app: traefik

@@ -45,6 +45,20 @@ systemd_networkd_netdev:
         # Add routing table entries for AllowedIPs below.
         - RouteTable: main
         - AllowedIPs: "{{ wireguard.peers.ogd.allowed_ips | default([]) | join(',') }}"
+    - WireGuardPeer:
+        - "# Peer": gw-web
+        - PublicKey: "{{ wireguard.peers['gw-web'].public_key }}"
+        - PresharedKey: "{{ wireguard.peers['gw-web'].psk }}"
+        - Endpoint: "{{ wireguard.peers['gw-web'].endpoint }}"
+        - PersistentKeepalive: "{{ wireguard.peers['gw-web'].persistent_keepalive }}"
+        - AllowedIPs: "{{ wireguard.peers['gw-web'].allowed_ips | default([]) | join(',') }}"
+    - WireGuardPeer:
+        - "# Peer": gw-cloud
+        - PublicKey: "{{ wireguard.peers['gw-cloud'].public_key }}"
+        - PresharedKey: "{{ wireguard.peers['gw-cloud'].psk }}"
+        - Endpoint: "{{ wireguard.peers['gw-cloud'].endpoint }}"
+        - PersistentKeepalive: "{{ wireguard.peers['gw-cloud'].persistent_keepalive }}"
+        - AllowedIPs: "{{ wireguard.peers['gw-cloud'].allowed_ips | default([]) | join(',') }}"
 
 systemd_networkd_network:
   lan:
@@ -135,6 +149,7 @@ systemd_networkd_network:
               (interfaces.wireguard.ip6.address ~ '/' ~ interfaces.wireguard.ip6.prefix) |
               ansible.utils.ipaddr('host/prefix')
             }}
+        - Address: "{{ hetzner_wireguard.address }}"
 
   telekom:
     - Match:

@@ -44,3 +44,27 @@ wireguard:
             ansible.utils.nthhost(0x3) |
             ansible.utils.ipaddr('host/prefix')
           }}
+
+    gw-web:
+      public_key: +xolUYP+NNbVPXisiAu7GkvxQeFh/vUd4YU5MeH4wjo=
+      psk: "{{ vault_wireguard_peer_gw_web_psk }}"
+      endpoint: 4.web.h.grossweber.com:51820
+      persistent_keepalive: 25
+      allowed_ips:
+        - >-
+          {{
+            hetzner_wireguard.peers['gw-web'].address |
+            ansible.utils.ipaddr('host/prefix')
+          }}
+
+    gw-cloud:
+      public_key: QMBksSg6UfgqENGU5tyHPIw1Yb4EYrV/PkFItRGeDhs=
+      psk: "{{ vault_wireguard_peer_gw_cloud_psk }}"
+      endpoint: 4.cloud.h.grossweber.com:51820
+      persistent_keepalive: 25
+      allowed_ips:
+        - >-
+          {{
+            hetzner_wireguard.peers['gw-cloud'].address |
+            ansible.utils.ipaddr('host/prefix')
+          }}
