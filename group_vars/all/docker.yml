@@ -29,6 +29,10 @@ docker_daemon_opts:
     # https://www.reddit.com/r/Proxmox/comments/1ehurup/
     storage-driver: fuse-overlayfs
 
+  containerd:
+    features:
+      containerd-snapshotter: true
+
   do_not_use_resolved: &do-not-use-resolved
     # Useful when:
     # - Running LXC, or

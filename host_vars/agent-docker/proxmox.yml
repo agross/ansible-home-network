@@ -25,6 +25,10 @@ proxmox:
     options:
       mountoptions: discard;noatime
   mount_volumes:
+    - host_path: /tank/grossweber/teamcity/agent/containerd
+      mountpoint: /var/lib/containerd
+      options:
+        mountoptions: discard;noatime
     - host_path: /tank/grossweber/teamcity/agent/docker
       mountpoint: /var/lib/docker
       options:
@@ -36,6 +40,12 @@ proxmox:
       value: sys_rawio
 
 zfs_datasets:
+  tank/grossweber/teamcity/agent/containerd:
+    chown:
+      owner: 100000
+      group: 100000
+    options:
+      recordsize: 128K
   tank/grossweber/teamcity/agent/docker:
     chown:
       owner: 100000
