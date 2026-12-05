@@ -7,7 +7,7 @@ target={{ grafana_root | ansible.builtin.quote }}/backups
 mkdir --parents -- "$target"
 
 # renovate: docker=alpine/sqlite
-sqlite_version=3.53.4
+sqlite_version=3.54.1
 
 docker container \
        run \
