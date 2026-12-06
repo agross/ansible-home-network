@@ -5,6 +5,8 @@ hermes_timezone: Europe/Berlin
 hermes_uid: 10000
 hermes_gid: 10000
 
+hermes_locked_skills: []
+
 hermes_approvals_mode: manual
 hermes_approvals_cron_mode: deny
 hermes_approvals_unattended_mode: deny

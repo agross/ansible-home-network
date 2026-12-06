@@ -14,6 +14,12 @@ hermes_approvals_mode: smart
 hermes_approvals_cron_mode: approve
 hermes_approvals_unattended_mode: approve
 
+hermes_locked_skills:
+  - profile: developer
+    name: github-issue-to-pr
+  - profile: reviewer
+    name: github-pr-review
+
 hermes_profile:
   default:
     telegram:

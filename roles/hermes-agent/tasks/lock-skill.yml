@@ -1,0 +1,36 @@
+- name: Check whether Hermes has recorded skill usage
+  ansible.builtin.stat:
+    path: "{{ hermes_skill_usage_path }}"
+    get_checksum: false
+  vars:
+    hermes_skill_usage_path: "{{ hermes_root }}/app/profiles/{{ hermes_locked_skill.profile }}/skills/.usage.json"
+  register: hermes_skill_usage_stat
+
+- name: Read Hermes skill usage
+  when: hermes_skill_usage_stat.stat.exists
+  ansible.builtin.slurp:
+    src: "{{ hermes_skill_usage_stat.stat.path }}"
+  register: hermes_skill_usage
+
+- name: Lock the Hermes skill if needed
+  when: not hermes_skill_usage_stat.stat.exists or not (hermes_skill_record.locked | default(false))
+  community.docker.docker_compose_v2_exec:
+    project_src: "{{ hermes_root }}"
+    service: app
+    argv:
+      - hermes
+      - --profile
+      - "{{ hermes_locked_skill.profile }}"
+      - curator
+      - lock
+      - "{{ hermes_locked_skill.name }}"
+  vars:
+    hermes_skill_record: >-
+      {{
+        (hermes_skill_usage.content | ansible.builtin.b64decode | ansible.builtin.from_json)
+        .get(hermes_locked_skill.name, {})
+      }}
+  register: hermes_skill_lock
+  until: hermes_skill_lock is succeeded
+  retries: 12
+  delay: 5
