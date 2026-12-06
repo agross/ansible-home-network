@@ -1,13 +1,11 @@
 name: Affected roles
 
 on:
-  # This runs from the default branch.
-  pull_request_target:
+  pull_request:
 
 concurrency:
-  # Here, workflow_ref would be tied to the default branch, but we want to
-  # cancel in-progress runs for the same PR number.
-  group: ${{ github.workflow }}-${{ github.event.number }}
+  # Cancel in-progress runs for the same PR number.
+  group: ${{ github.workflow_ref }}
   cancel-in-progress: true
 
 jobs:
@@ -21,9 +19,11 @@ jobs:
       issues: write
 
     steps:
-      - name: Check out default branch
+      - name: Check out the PR base commit
         uses: actions/checkout@v7.0.1
         with:
+          # Load the local action from the base branch.
+          ref: ${{ github.event.pull_request.base.sha }}
           # We don't need the file contents (blobs), but we inspect commits and
           # trees.
           # This in combination with a bare repo would be even faster, but it's
