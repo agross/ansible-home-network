@@ -69,6 +69,10 @@ services:
       # MEND_RNV_LOG_HISTORY_DIR: /logs
       MEND_RNV_LOG_HISTORY_TTL_DAYS: 5
 
+      # Stop before Docker Hub rejects page 11 for anonymous requests.
+      # https://github.com/renovatebot/renovate/issues/46925
+      RENOVATE_DOCKER_MAX_PAGES: 10
+
       # Enable repository cache to speed up subsequent jobs on a repo.
       RENOVATE_REPOSITORY_CACHE: enabled
       RENOVATE_PERSIST_REPO_DATA: true
