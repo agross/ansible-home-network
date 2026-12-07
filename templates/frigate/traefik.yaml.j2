@@ -5,6 +5,8 @@ http:
       entrypoints: https
       rule: Host(`{{ frigate_domain }}`)
       service: {{ ansible_role_name }}
+      middlewares:
+        - {{ ansible_role_name }}-strip-server-header
 
     {{ ansible_role_name }}-go2rtc:
       entrypoints: https
@@ -35,6 +37,11 @@ http:
               (frigate_go2rtc_api_username ~ ':' ~ frigate_go2rtc_api_password) |
               ansible.builtin.b64encode
             }}
+
+    {{ ansible_role_name }}-strip-server-header:
+      headers:
+        customResponseHeaders:
+          Server: ""
 
   services:
     {{ ansible_role_name }}:
