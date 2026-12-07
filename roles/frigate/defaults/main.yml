@@ -1,5 +1,7 @@
 frigate_root: /data/frigate
 
+frigate_metrics_port: 9101
+
 # renovate: github-releases=AlexxIT/go2rtc
 frigate_go2rtc_release_version: v1.10.0
 frigate_go2rtc_release_file: go2rtc_linux_amd64

@@ -1,3 +1,36 @@
+{% set metrics_config %}
+upstream frigate {
+  # Resolve again if Compose recreates the Frigate container.
+  zone frigate 64k;
+  resolver 127.0.0.11 valid=10s ipv6=off;
+  server app:5000 resolve;
+}
+
+server {
+  listen 8080;
+
+  location = /metrics {
+    {% for host in groups[site] | ansible.builtin.intersect(groups['prometheus']) | sort %}
+    allow {{ hostvars[host].interfaces.lan.ip4.address }};
+    {% endfor %}
+    deny all;
+    limit_except GET {
+      deny all;
+    }
+    proxy_pass http://frigate/api/metrics;
+  }
+
+  location / {
+    return 404;
+  }
+}
+{% endset %}
+
+configs:
+  metrics:
+    content: |
+{{ metrics_config | indent(6, first=true) }}
+
 services:
   app:
     image: ghcr.io/blakeblackshear/frigate:0.18.4
@@ -33,6 +66,18 @@ services:
       # - 8554:8554 # RTSP, not used.
       - 8555:8555/tcp # WebRTC over TCP.
       - 8555:8555/udp # WebRTC over UDP.
+
+  metrics:
+    image: nginx:1.31.10-alpine-slim
+    restart: unless-stopped
+    labels:
+      # Recreate Nginx when its Compose config changes.
+      de.therightstuff.frigate.metrics-config-sha256: "{{ metrics_config | ansible.builtin.hash('sha256') }}"
+    ports:
+      - "{{ interfaces.lan.ip4.address }}:{{ frigate_metrics_port }}:8080"
+    configs:
+      - source: metrics
+        target: /etc/nginx/conf.d/default.conf
 
   notify:
     image: ghcr.io/0x2142/frigate-notify:v0.5.5
