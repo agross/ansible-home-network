@@ -43,4 +43,4 @@
   vars:
     app: "{{ ansible_role_name }}"
     scrapes:
-      - "{{ inventory_hostname }}:{{ journal_remote_port }}"
+      - "{{ ansible_facts.hostname }}:{{ journal_remote_port }}"
