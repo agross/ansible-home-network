@@ -36,8 +36,26 @@
     mode: "644"
   notify: Restart systemd journal uploader
 
+- name: Create journal uploader systemd override directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/systemd-journal-upload.service.d
+    state: directory
+    owner: 0
+    group: 0
+    mode: "755"
+
+- name: Configure unbounded journal upload retries
+  ansible.builtin.template:
+    src: systemd/restart-always.conf
+    dest: /etc/systemd/system/systemd-journal-upload.service.d/restart-always.conf
+    owner: 0
+    group: 0
+    mode: "644"
+  notify: Restart systemd journal uploader
+
 - name: Enable and start systemd journal uploader
   ansible.builtin.systemd_service:
     name: systemd-journal-upload.service
     enabled: true
     state: started
+    daemon_reload: true
