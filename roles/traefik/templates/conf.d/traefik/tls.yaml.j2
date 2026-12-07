@@ -26,9 +26,6 @@ tls:
         - TLS_AES_128_GCM_SHA256
         - TLS_AES_256_GCM_SHA384
         - TLS_CHACHA20_POLY1305_SHA256
-      curvePreferences:
-        - CurveP521
-        - CurveP384
       # If false, consider the Traefik default certificate since we do not
       # request a wildcard certificate. Used for e.g. dashboards that are
       # not externally visible and have no means to request a valid cert
