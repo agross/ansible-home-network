@@ -138,13 +138,9 @@ mcp_servers:
       TANDOOR_API_TOKEN: "${TANDOOR_API_TOKEN}"
 
   trello:
-    command: npx
-    args:
-      - --yes
-      - "@delorenj/mcp-server-trello"
-    env:
-      TRELLO_API_KEY: "${TRELLO_API_KEY}"
-      TRELLO_TOKEN: "${TRELLO_TOKEN}"
+    url: https://mcp.trello.com/v1
+    auth: oauth
+    enabled: true
 
 skills:
   disabled:

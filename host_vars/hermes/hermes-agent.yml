@@ -80,10 +80,6 @@ hermes_profile:
       allowed_users:
         - "755375788"
 
-    trello:
-      api_key: "{{ vault_hermes_profile.the_dude.trello.api_key }}"
-      token: "{{ vault_hermes_profile.the_dude.trello.token }}"
-
   developer:
     github:
       webhook:

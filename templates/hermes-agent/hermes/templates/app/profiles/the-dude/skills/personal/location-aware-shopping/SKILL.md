@@ -22,8 +22,9 @@ the current site with ioBroker immediately before choosing the Trello board.
 
 ## Prerequisites
 
-The `iobroker-home`, `iobroker-ogd`, and `trello` MCP servers must be enabled.
-Use their exposed tool schemas; credentials remain in Hermes configuration.
+The `iobroker-home`, `iobroker-ogd`, and `trello` MCP servers must be
+enabled. Use their exposed tool schemas; credentials remain in Hermes
+configuration.
 
 ## Procedure
 
