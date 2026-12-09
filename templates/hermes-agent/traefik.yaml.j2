@@ -1,12 +1,12 @@
 # {{ ansible_managed }}
-{% if hermes_dashboard_enabled or hermes_api_server_enabled or hermes_webhooks_enabled %}
+{% if hermes_webapp_enabled or hermes_api_server_enabled or hermes_webhooks_enabled %}
 http:
   routers:
-    {% if hermes_dashboard_enabled %}
-    {{ ansible_role_name }}-dashboard:
+    {% if hermes_webapp_enabled %}
+    {{ ansible_role_name }}-webapp:
       entrypoints: https
       rule: Host(`{{ hermes_domain }}`)
-      service: {{ ansible_role_name }}-dashboard
+      service: {{ ansible_role_name }}-webapp
     {% endif %}
 
     {% if hermes_api_server_enabled %}
@@ -24,11 +24,11 @@ http:
     {% endif %}
 
   services:
-    {% if hermes_dashboard_enabled %}
-    {{ ansible_role_name }}-dashboard:
+    {% if hermes_webapp_enabled %}
+    {{ ansible_role_name }}-webapp:
       loadBalancer:
         servers:
-          - url: http://{{ ansible_facts.default_ipv4.address }}:{{ hermes_dashboard_port}}
+          - url: http://{{ ansible_facts.default_ipv4.address }}:{{ hermes_webapp_port }}
     {% endif %}
 
     {% if hermes_api_server_enabled %}

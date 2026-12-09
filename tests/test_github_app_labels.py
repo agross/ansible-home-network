@@ -188,6 +188,7 @@ class GitHubAppLabelsTests(unittest.TestCase):
         variables = {
             "ansible_managed": "test", "hermes_profile": profile,
             "hermes_api_server_enabled": False, "hermes_webhooks_enabled": True,
+            "hermes_webapp_enabled": False,
             "hermes_api_server_cors_origins": [], "hermes_approvals_mode": "off",
             "hermes_approvals_cron_mode": "off", "hermes_approvals_unattended_mode": "off",
             "hermes_timezone": "Europe/Berlin", "hermes_domain": "hermes.example.test",

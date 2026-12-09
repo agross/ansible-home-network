@@ -1,7 +1,7 @@
 hermes_dashboard_basic_auth_username: agross
 hermes_dashboard_basic_auth_password: "{{ vault_hermes_dashboard_basic_auth_password }}"
 
-hermes_dashboard_enabled: true
+hermes_webapp_enabled: true
 
 hermes_api_server_enabled: false
 hermes_api_server_key: "{{ vault_hermes_api_server_key }}"

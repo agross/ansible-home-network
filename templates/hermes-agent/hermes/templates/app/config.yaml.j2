@@ -169,8 +169,15 @@ onboarding:
   seen:
     profile_build_offered: true
 
+{% if hermes_webapp_enabled %}
+webapp:
+  enabled: true
+  host: 0.0.0.0
+  port: 9119
+  public_url: https://{{ hermes_domain }}
+
+{% endif %}
 dashboard:
   show_token_analytics: true
-  public_url: https://{{ hermes_domain }}
   trusted_proxies:
     - {{ hostvars['proxy-home'].interfaces.lan.ip4.address }}

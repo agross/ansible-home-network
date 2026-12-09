@@ -19,10 +19,7 @@ services:
       PGID: {{ hermes_gid }}
       DOCKER_HOST: unix:///run/hermes-agent/docker.sock
 
-      {% if hermes_dashboard_enabled %}
-      HERMES_DASHBOARD: true
-      HERMES_DASHBOARD_HOST: 0.0.0.0
-      HERMES_DASHBOARD_PORT: 9119
+      {% if hermes_webapp_enabled %}
       HERMES_DASHBOARD_BASIC_AUTH_USERNAME: {{ hermes_dashboard_basic_auth_username }}
       HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: {{ hermes_dashboard_basic_auth_password }}
       HERMES_DASHBOARD_BASIC_AUTH_SECRET: >-
@@ -35,15 +32,15 @@ services:
     volumes:
       - ./app:/opt/data
       - /run/hermes-agent:/run/hermes-agent:ro
-    {% if hermes_dashboard_enabled or hermes_api_server_enabled or hermes_webhooks_enabled %}
+    {% if hermes_webapp_enabled or hermes_api_server_enabled or hermes_webhooks_enabled %}
     healthcheck:
       test:
         - CMD
         - curl
         - --fail-with-body
-        {% if hermes_dashboard_enabled %}
-        # Web dashboard.
-        - http://localhost:9119/api/status
+        {% if hermes_webapp_enabled %}
+        # Gateway webapp.
+        - http://localhost:9119/api/health
         {% endif %}
         {% if hermes_api_server_enabled %}
         # OpenAI-compatible API server.
@@ -81,12 +78,12 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
-    {% if hermes_dashboard_enabled or hermes_api_server_enabled or hermes_webhooks_enabled %}
+    {% if hermes_webapp_enabled or hermes_api_server_enabled or hermes_webhooks_enabled %}
     # The gateway shares this service's network namespace.
     ports:
-      {% if hermes_dashboard_enabled %}
-      # Web dashboard.
-      - {{ hermes_dashboard_port }}:9119
+      {% if hermes_webapp_enabled %}
+      # Gateway Webapp.
+      - {{ hermes_webapp_port }}:9119
       {% endif %}
       {% if hermes_api_server_enabled %}
       # OpenAI-compatible API server.

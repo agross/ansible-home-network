@@ -14,9 +14,9 @@ hermes_approvals_unattended_mode: deny
 hermes_browser_tools_enabled: false
 hermes_shm_size: 1g
 
-# Web dashboard.
-hermes_dashboard_enabled: false
-hermes_dashboard_port: 9119
+# Gateway webapp.
+hermes_webapp_enabled: false
+hermes_webapp_port: 9119
 hermes_dashboard_basic_auth_username: hermes
 hermes_dashboard_basic_auth_password: ""
 

@@ -7,6 +7,13 @@ running in my networks at the `home` and `OGD` sites.
 
 Run `bootstrap` after checkout or when `requirements.yml` changes.
 
+## Verification
+
+For changes to Python code or Ansible templates covered by the Python suite,
+run `python3 -m unittest discover --start-directory tests` from the repository
+root. Use the Python environment that runs Ansible and has `bcrypt` and `PyYAML`
+installed. Record the command and result in the handoff.
+
 ## Ansible
 
 * Use fully-qualified modules, e.g., `ansible.builtin.file` instead of `file`.
