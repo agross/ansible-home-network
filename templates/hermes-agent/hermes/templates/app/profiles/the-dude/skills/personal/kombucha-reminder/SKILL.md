@@ -7,13 +7,13 @@ metadata:
     blueprint:
       schedule: "0 9 * * *"
       deliver: telegram
-      prompt: "Run the kombucha-reminder daily check at 09:00 Europe/Berlin. Send only the reminder when due every six days; otherwise return [SILENT]. Persist the next due date in the state file."
+      prompt: "Run the kombucha-reminder daily check at 09:00 Europe/Berlin. Send only the reminder when due every seven days; otherwise return [SILENT]. Persist the next due date in the state file."
       no_agent: false
 ---
 
 # Kombucha Reminder
 
-Check daily; send one reminder every six days. The blueprint proposes a scheduled
+Check daily; send one reminder every seven days. The blueprint proposes a scheduled
 job for acceptance in Hermes. Before accepting, check for an existing
 `kombucha-reminder` job and retain only one daily check.
 
@@ -30,7 +30,7 @@ job for acceptance in Hermes. Before accepting, check for an existing
    response to Telegram. A failed script run is an error, not a reminder.
 
 The gate reads `next_due` from the state file. On a due day, it advances that date
-by `interval_days` (default: 6) until it is in the future, increments
+by `interval_days` (default: 7) until it is in the future, increments
 `cycle_count`, sets `last_fired`, and atomically writes the state before
 printing the reminder. Downtime produces one catch-up reminder. A second run on
 the same day stays silent.
@@ -56,7 +56,7 @@ copied script under `${HERMES_HOME}/scripts`.
 Use `KOMBUCHA_STATE_FILE` with a temporary file when testing:
 
 - Future `next_due`: sleep-gate JSON, state unchanged.
-- Due today: one reminder, saved `next_due` six days later, `cycle_count` incremented.
+- Due today: one reminder, saved `next_due` seven days later, `cycle_count` incremented.
 - Overdue: one reminder, saved `next_due` advanced past today.
 - Missing or unreadable state: recovery note and a saved next due date.
 - Repeat after a due run: sleep-gate JSON, state unchanged.
