@@ -19,6 +19,8 @@ hermes_locked_skills:
     name: github-issue-to-pr
   - profile: reviewer
     name: github-pr-review
+  - profile: reviewer
+    name: github-renovate-review
 
 hermes_profile:
   default:

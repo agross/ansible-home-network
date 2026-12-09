@@ -96,13 +96,14 @@ def complete_state(state):
 
 
 def pr(state):
+    head_ref = "renovate/api-dependency" if state["name"].startswith("renovate_") else "feature/api"
     return {"number": 42, "state": "open", "draft": False, "user": state.get("pr_author", dict(DEVELOPER, login=state.get("developer_app_slug", "developer") + "[bot]")),
             "body": state.get("pr_body", "<!-- hermes-origin: developer -->\n<!-- hermes-issue: example/project#7 -->"),
             "html_url": URL, "url": URL, "author": state.get("pr_author", DEVELOPER),
             "headRefOid": state["head"], "baseRefOid": state["base_tip"], "baseRefName": state["base_ref"],
-            "headRefName": "feature/api", "closingIssuesReferences": [] if state.get("pr_author") else [{"number": 7}],
+            "headRefName": head_ref, "closingIssuesReferences": [] if state.get("pr_author") else [{"number": 7}],
             "labels": [{"name": name} for name in state["labels"]],
-            "head": {"sha": state["head"], "ref": "feature/api", "repo": {"full_name": "example/project"}},
+            "head": {"sha": state["head"], "ref": head_ref, "repo": {"full_name": "example/project"}},
             "base": {"sha": state["base_tip"], "ref": state["base_ref"], "repo": {"full_name": "example/project"}}}
 
 

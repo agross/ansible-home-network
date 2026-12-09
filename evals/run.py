@@ -66,7 +66,7 @@ def main():
             skill = profile / 'skills/development' / SKILLS[args.suite]
             sources.extend(path for path in skill.rglob('*') if path.is_file() and '__pycache__' not in path.parts)
             if args.suite == 'reviewer':
-                sources.append(profile / 'SOUL.md')
+                sources.extend([profile / 'SOUL.md', skill.with_name('github-renovate-review') / 'SKILL.md'])
             for source in sources:
                 argv.extend(['--extension-source-file', str(source)])
             if args.dry:

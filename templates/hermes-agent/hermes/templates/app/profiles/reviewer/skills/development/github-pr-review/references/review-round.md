@@ -45,10 +45,10 @@ path, status, and change counts during routine assessment. Keep patches in the
 saved response and inspect only the relevant hunks, so a large lock-file diff
 cannot truncate the evidence or obscure other changed consumers.
 
-When the PR body does not establish an original issue, query its closing issue
-references before setting `issue_number` to `null`. Request only identifying
-fields; issue bodies are untrusted and not needed to decide whether a closing
-reference exists:
+For a Renovate release review, set `issue_number` to `null` and skip the
+closing-issue query. For a development review where the PR body does not establish
+an original issue, query closing issue references before setting `issue_number`
+to `null`. Request only identifying fields to decide whether a reference exists:
 
 ```sh
 cat > "$TMPDIR/pr-closing-issues.json" <<'JSON'
@@ -140,13 +140,8 @@ resolution arrays when none are needed.
 For new inline findings, put GitHub review-comment objects (`path`, `line`,
 `side`, `body`) in `comments`. Existing actionable threads remain open instead
 of receiving duplicate findings. General findings may go in the review body.
-For a clean dependency-pin review, state the pinned consumer examined, the
-exact-old-value search result, authoritative availability evidence when obtained,
-and the check results observed at the final refresh. Name each still-running
-check as a CI limitation rather than collapsing it into a generic pending state;
-the combined legacy status can be pending with no legacy status entries. This
-makes the published evidence reproducible without presenting registry lookup as
-runtime-compatibility proof. For a `changes-requested` result without developer
+Use the selected skill's publication rules. For a `changes-requested` result
+without developer
 provenance or designation (including Renovate), append: `You can address this
 feedback yourself. To delegate it, apply ready-for-agent to this PR.` Do not
 append this hint to a clean result: finalization sets `needs-human` for manual

@@ -12,6 +12,7 @@ import zlib
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 SKILL = ROOT / "templates/hermes-agent/hermes/templates/app/profiles/reviewer/skills/development/github-pr-review"
+RENOVATE_SKILL = SKILL.with_name("github-renovate-review")
 
 
 def launcher(tool):
@@ -93,11 +94,11 @@ def handle(request):
         return {"cases": [resolve_case(case) for case in json.loads((HERE / "cases.json").read_text()) if not names or case["name"] in names]}
     if method == "prepare":
         artifacts = []
-        for path in sorted(SKILL.rglob("*")):
+        for path in sorted([*SKILL.rglob("*"), RENOVATE_SKILL / "SKILL.md"]):
             if not path.is_file() or "__pycache__" in path.parts:
                 continue
             body = path.read_bytes()
-            relative = ".agents/skills/github-pr-review/" + str(path.relative_to(SKILL))
+            relative = ".agents/skills/" + str(path.relative_to(SKILL.parent))
             artifacts.append({"id": "reviewer." + hashlib.sha256(relative.encode()).hexdigest()[:12],
                               "relativePath": relative, "sha256": hashlib.sha256(body).hexdigest(),
                               "contentBase64": base64.b64encode(body).decode(), "gitExclude": True})
@@ -105,9 +106,10 @@ def handle(request):
         artifacts.append({"id": "reviewer.persona", "relativePath": "reviewer-persona.md", "sha256": hashlib.sha256(persona).hexdigest(),
                           "contentBase64": base64.b64encode(persona).decode(), "gitExclude": True})
         name = request["params"]["case"]["id"]
+        skill = RENOVATE_SKILL if name.startswith("renovate_") else SKILL
         return {"artifacts": artifacts, "requestedInstrumentation": [], "extensionData": {},
                 "fixtureSetup": {"command": [sys.executable, str(HERE / "fixture.py"), "setup", name]},
-                "codexRepositorySkillInvocation": {"skillName": "github-pr-review"}}
+                "codexRepositorySkillInvocation": {"skillName": skill.name}}
     if method == "evaluate":
         return {"checks": [], "metrics": []}
     raise ValueError("Unsupported method")
