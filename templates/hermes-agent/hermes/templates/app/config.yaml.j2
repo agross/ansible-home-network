@@ -27,6 +27,12 @@ platforms:
             - pull_request_review
             - issue_comment
           filters:
+            - not:
+                all:
+                  - field: issue.pull_request
+                    missing: true
+                  - field: issue.labels
+                    regex: '"name"\s*:\s*"interactive-agent"'
             - field: installation.id
               in: {{
                 hermes_profile.developer.github.app.installation_ids |

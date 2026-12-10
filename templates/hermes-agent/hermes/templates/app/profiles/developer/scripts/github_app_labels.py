@@ -9,6 +9,10 @@ import yaml
 
 
 LABELS = {
+    "interactive-agent": {
+        "color": "1d76db",
+        "description": "Handled in an interactive agent session; excluded from autonomous issue handling.",
+    },
     "implementing": {
         "color": "29e884",
         "description": "Agent implementation is in progress.",
@@ -22,7 +26,7 @@ LABELS = {
         "description": "Human input, a decision, or final approval is required.",
     },
     "ready-for-agent": {
-        "color": "aa46ed",
+        "color": "b60205",
         "description": "Authorized and ready for the developer agent to work on.",
     },
 }

@@ -2,6 +2,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -33,6 +34,7 @@ class GitHubWebhookTests(unittest.TestCase):
     def test_pr_comment_dispatch_requires_open_designated_pr(self):
         for state, names, expected in (
             ("open", ["in-review", "ready-for-agent"], True),
+            ("open", ["ready-for-agent", "interactive-agent"], True),
             ("open", ["ready-for-agent-extra"], False),
             ("closed", ["ready-for-agent"], False),
         ):
@@ -101,12 +103,13 @@ class GitHubAppLabelsTests(unittest.TestCase):
     def test_initial_installation_provisions_all_labels_and_stops_dispatch(self, gh):
         self.event["repositories"].append({"full_name": "agross/second"})
         self.assertEqual(webhook.dispatch(self.event), {"__hermes_ignore__": True})
-        self.assertEqual(gh.call_count, 8)
+        self.assertEqual(gh.call_count, 10)
         expected = {
+            "interactive-agent": ("1d76db", "Handled in an interactive agent session; excluded from autonomous issue handling."),
             "implementing": ("29e884", "Agent implementation is in progress."),
             "in-review": ("ededed", "Agent review and any required repairs are in progress."),
             "needs-human": ("bf3c05", "Human input, a decision, or final approval is required."),
-            "ready-for-agent": ("aa46ed", "Authorized and ready for the developer agent to work on."),
+            "ready-for-agent": ("b60205", "Authorized and ready for the developer agent to work on."),
         }
         for repo in ("agross/first", "agross/second"):
             for name, (color, description) in expected.items():
@@ -123,14 +126,14 @@ class GitHubAppLabelsTests(unittest.TestCase):
             repositories_removed=[{"full_name": "agross/removed"}],
         )
         labels.provision(self.event)
-        self.assertEqual(gh.call_count, 4)
+        self.assertEqual(gh.call_count, 5)
         self.assertTrue(all(call.args[0] == "agross/new" for call in gh.call_args_list))
 
     @patch.object(labels, "gh_app", return_value="agross/first\nagross/second\n")
     def test_all_repository_installations_use_paginated_api(self, gh):
         self.event["installation"]["repository_selection"] = "all"
         labels.provision(self.event)
-        self.assertEqual(gh.call_count, 9)
+        self.assertEqual(gh.call_count, 11)
         gh.assert_any_call(
             "agross/_", "api", "--paginate", "installation/repositories",
             "--jq", ".repositories[].full_name",
@@ -204,7 +207,26 @@ class GitHubAppLabelsTests(unittest.TestCase):
             self.assertEqual(route["script"], "github_webhook.py")
             self.assertIn("installation", route["events"])
             self.assertIn("installation_repositories", route["events"])
-            self.assertEqual(route["filters"][0], {"field": "installation.id", "in": [123]})
+            self.assertIn({"field": "installation.id", "in": [123]}, route["filters"])
+
+        exclusion = config["routes"]["developer-github"]["filters"][0]
+        self.assertEqual(exclusion, {
+            "not": {"all": [
+                {"field": "issue.pull_request", "missing": True},
+                {"field": "issue.labels", "regex": r'"name"\s*:\s*"interactive-agent"'},
+            ]},
+        })
+        self.assertNotIn(exclusion, config["routes"]["reviewer-github"]["filters"])
+        pattern = exclusion["not"]["all"][1]["regex"]
+        for names, blocked in (
+            (["ready-for-agent", "interactive-agent"], True),
+            (["interactive-agent-extra"], False),
+            (["ready-for-agent"], False),
+            ([], False),
+        ):
+            with self.subTest(labels=names):
+                value = json.dumps([{"id": index, "name": name} for index, name in enumerate(names)], sort_keys=True)
+                self.assertEqual(re.search(pattern, value) is not None, blocked)
 
 
 if __name__ == "__main__":

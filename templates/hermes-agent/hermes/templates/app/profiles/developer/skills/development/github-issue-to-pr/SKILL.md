@@ -37,6 +37,9 @@ Select the entry matching the request:
   Classify it as repair, clean handoff, blocked, or no-op before changing labels,
   reactions, branches, or files.
 
+For issue implementation, stop before any mutation if the current GitHub issue
+has the `interactive-agent` label, including on manual requests.
+
 For an issue, read its full body and all comments. The authorized designation
 permits implementation within the stated scope without separate approval.
 Reconcile later authorized maintainer decisions with criteria and exclusions;
