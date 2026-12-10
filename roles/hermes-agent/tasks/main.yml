@@ -58,6 +58,10 @@
         ansible.builtin.from_yaml
       }}
     files:
+      '**/__pycache__/':
+        when: false
+      '**/__pycache__/**':
+        when: false
       app:
         owner: "{{ hermes_uid }}"
         group: "{{ hermes_gid }}"

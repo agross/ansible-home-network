@@ -2,6 +2,7 @@
 # Exact paths win, followed by the first matching pattern; settings are not merged.
 # A trailing slash matches directories only; the empty key configures the root.
 - name: Create directories
+  when: settings.when | default(true) | ansible.builtin.bool
   ansible.builtin.file:
     path: "{{ target }}/{{ item.path }}"
     state: directory
@@ -50,6 +51,7 @@
   register: copy_template_directory_results
 
 - name: Copy non-template files
+  when: settings.when | default(true) | ansible.builtin.bool
   ansible.builtin.copy:
     src: >-
       {{
@@ -98,6 +100,7 @@
   register: copy_template_file_results
 
 - name: Copy template files
+  when: settings.when | default(true) | ansible.builtin.bool
   ansible.builtin.template:
     src: >-
       {{
