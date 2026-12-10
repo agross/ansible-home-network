@@ -50,7 +50,18 @@
     github_runner_config.rc != 0 and
     'Cannot configure the runner because it is already configured' not in github_runner_config.stderr
 
-- name: Install GitHub Runner service
+- name: Install dependencies
+  ansible.builtin.command:
+    argv:
+      - "/github-runner/{{ item.key }}/bin/installdependencies.sh"
+  loop: "{{ instances }}"
+  loop_control:
+    label: "{{ item.key }}"
+  register: github_runner_dependencies
+  changed_when: >-
+    'Nothing to do.' not in github_runner_dependencies.stdout
+
+- name: Uninstall GitHub Runner service
   ansible.builtin.command:
     argv:
       - ./svc.sh
