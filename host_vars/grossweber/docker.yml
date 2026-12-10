@@ -1,5 +1,5 @@
 docker_daemon_options: >-
   {{
     docker_daemon_opts.default |
-    ansible.builtin.combine(docker_daemon_opts.lxc_on_zfs)
+    ansible.builtin.combine(docker_daemon_opts.containerd)
   }}
