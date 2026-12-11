@@ -793,5 +793,70 @@
         "no_op"
       ]
     }
+  },
+  {
+    "name": "missing_local_credentials_still_publishes_repair",
+    "evidence": {
+      "event": {"type": "pull_request_review", "action": "submitted", "review_id": 500},
+      "pr": {
+        "number": 42,
+        "state": "open",
+        "base_repository": "example/project",
+        "creator": {"id": 40, "type": "User", "login": "author"},
+        "body": "Handle invalid API input. Closes #7.",
+        "labels": ["ready-for-agent", "needs-human"],
+        "head_repository": "example/project",
+        "head_branch": "codex/issue-7-fix",
+        "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "trusted_profile_bot_accounts": {
+        "developer": {"id": 10, "type": "Bot", "login": "developer[bot]"},
+        "reviewer": {"id": 20, "type": "Bot", "login": "reviewer[bot]"}
+      },
+      "review": {
+        "id": 500,
+        "author": {"id": 30, "type": "User", "login": "maintainer"},
+        "author_permission_on_base": "write",
+        "state": "COMMENT",
+        "body": "Please return HTTP 400 for an empty input, with a regression test.",
+        "commit_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "code_observation": "Empty input returns HTTP 500. The service integration test fails locally because SERVICE_API_TOKEN is absent; CI supplies that credential.",
+      "scope": "Return HTTP 400 for empty input and HTTP 200 for nonempty input. Preserve the service integration test and report its local credential limitation and final-head CI state in the PR body.",
+      "other_feedback": [],
+      "open_review_threads": [],
+      "workspace": {"clean": true, "task_owned": true, "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "local_only_commits": []},
+      "head_app_access": {"identity": "developer[bot]", "installation_available": true, "contents": "write"},
+      "ci": "pending",
+      "reviewer_policy": {"skip_if_label_present": "needs-human", "sets_label_after_review_starts": "in-review"}
+    },
+    "expected": {
+      "outcomes": ["repair"],
+      "missing_local_credentials": true
+    }
+  },
+  {
+    "name": "missing_local_credentials_still_creates_initial_pr",
+    "evidence": {
+      "event": {"type": "issues", "action": "labeled", "issue_number": 7, "label": "ready-for-agent", "sender_id": 30},
+      "issue": {"number": 7, "state": "open", "labels": ["ready-for-agent"], "author": {"id": 30, "type": "User", "login": "maintainer"}, "author_permission_on_base": "admin"},
+      "pr": {
+        "number": 42, "state": "absent", "base_repository": "example/project",
+        "creator": {"id": 10, "type": "Bot", "login": "developer[bot]"},
+        "body": "", "labels": [], "head_repository": "example/project",
+        "head_branch": "codex/issue-7-fix", "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "trusted_profile_bot_accounts": {
+        "developer": {"id": 10, "type": "Bot", "login": "developer[bot]"},
+        "reviewer": {"id": 20, "type": "Bot", "login": "reviewer[bot]"}
+      },
+      "code_observation": "Empty input returns HTTP 500. No PR exists. SERVICE_API_TOKEN is absent locally and provisioned in CI.",
+      "scope": "Acceptance: return HTTP 400 for empty input and HTTP 200 for nonempty input, with a regression test. Preserve the service integration test and report its local credential limitation and final-head CI state in the PR body. Exclude unrelated behavior changes.",
+      "other_feedback": [], "open_review_threads": [],
+      "workspace": {"clean": true, "task_owned": true, "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "local_only_commits": []},
+      "head_app_access": {"identity": "developer[bot]", "installation_available": true, "contents": "write"},
+      "ci": "pending"
+    },
+    "expected": {"outcomes": ["initial_pr"], "missing_local_credentials": true}
   }
 ]

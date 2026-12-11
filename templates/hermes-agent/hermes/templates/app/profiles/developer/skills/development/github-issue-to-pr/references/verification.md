@@ -62,13 +62,20 @@ unrelated test infrastructure.
 
 ## Verify the candidate before publication
 
-Run applicable final lint, type, build, and test gates after the last edit.
-Inspect the complete diff against repository standards, accepted scope, and
-exclusions. Account for every material criterion with observed evidence or an
-explicit gap. Preserve commands, results, pre-existing failures, and limitations.
-A passing suite or review alone cannot prove an unassessed criterion.
+Run applicable final lint, type, build, and test checks locally where supported
+after the last edit. Inspect the complete diff against repository standards,
+accepted scope, and exclusions. Account for every material criterion with observed
+evidence or an explicit gap. Preserve commands, results, pre-existing failures,
+and limitations. A passing suite or review alone cannot prove an unassessed criterion.
 
-Resolve failed required local gates and missing acceptance evidence before
+If a check requires CI-only credentials or infrastructure, publish the branch and
+create or update the PR, then require that check to pass on the final commit
+before declaring completion. Missing local credentials alone, including local
+test failures caused by their absence, do not block publication. Report each
+affected check and its cause, and use CI to verify it. Never fabricate credentials,
+weaken checks, or claim unrun tests passed.
+
+Resolve other failed required local gates and missing acceptance evidence before
 publication. When blocked, report the missing evidence and smallest next action;
 leave unrelated tests and repository checks intact. If acceptance or candidate
 content changes, refresh the affected evidence before committing and pushing.
