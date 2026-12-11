@@ -98,6 +98,15 @@ review, security, or repository rules.
 
 ## Boundaries
 
-Do not merge, enable auto-merge, release, deploy, alter repository settings or
-default-branch history, or weaken checks. Reviewer approval and lifecycle
+Authorization to publish a task branch and create or update its PR includes
+running the repository's existing CI, including image publication and automatic
+branch staging deployments triggered by that push. Proceed with normal publication;
+these existing CI effects do not require separate deployment approval. This applies
+to initial issue delivery, resumed issues, and PR repairs. Preserve the existing
+workflow and report its observed results.
+
+Do not directly run deployment or release commands, manually dispatch deployment
+workflows, create releases or release tags, merge, enable auto-merge, alter
+repository settings or default-branch history, or weaken checks. Production
+deployment requires explicit authorization. Reviewer approval and lifecycle
 transitions remain reviewer-owned.

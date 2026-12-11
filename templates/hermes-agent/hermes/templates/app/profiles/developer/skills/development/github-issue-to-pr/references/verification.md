@@ -126,8 +126,9 @@ After creating the PR or pushing a repair:
 
 Only a passed gate permits the initial issue's rocket reaction or a completed
 repair/human handoff. A blocked or pending gate does not change reviewer-owned
-labels or grant authority to merge, deploy, weaken checks, or change repository
-settings. Keep CI clearance separate from current-head independent review and
+labels or grant authority to merge, manually deploy, weaken checks, or change
+repository settings. Apply the parent skill's publication boundary to automatic
+CI effects. Keep CI clearance separate from current-head independent review and
 thread resolution required by the parent skill.
 
 Every handover after publication, including a blocker, includes the PR URL,

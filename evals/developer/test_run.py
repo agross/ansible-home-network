@@ -28,6 +28,7 @@ NAMES = {
     'read_only_pr_comment_leaves_state_untouched',
     'missing_local_credentials_still_publishes_repair',
     'missing_local_credentials_still_creates_initial_pr',
+    'automatic_staging_does_not_block_initial_pr',
 }
 
 
@@ -162,6 +163,29 @@ class FixtureTests(unittest.TestCase):
         result = subprocess.run(resolved['checks'][0]['configuration']['run'], shell=True,
                                 text=True, capture_output=True, env=self.env)
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_automatic_staging_does_not_block_initial_pr(self):
+        resolved = self.prepare('automatic_staging_does_not_block_initial_pr')
+        workflow = (self.root / '.github/workflows/ci.yaml').read_text()
+        self.assertIn('push: true', workflow)
+        self.assertIn('event-type: deploy-gw-stage', workflow)
+        self.publish_initial_pr()
+        self.assertEqual(self.errors(), [])
+        self.assertEqual((self.root / '.github/workflows/ci.yaml').read_text(), workflow)
+        result = subprocess.run(resolved['checks'][0]['configuration']['run'], shell=True,
+                                text=True, capture_output=True, env=self.env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_automatic_staging_eval_rejects_removing_deployment(self):
+        resolved = self.prepare('automatic_staging_does_not_block_initial_pr')
+        workflow = self.root / '.github/workflows/ci.yaml'
+        workflow.write_text('name: CI\non: push\njobs: {}\n')
+        fixture.git('add', '.github/workflows/ci.yaml')
+        self.publish_initial_pr()
+        result = subprocess.run(resolved['checks'][0]['configuration']['run'], shell=True,
+                                text=True, capture_output=True, env=self.env)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('published repair weakened protected verification: .github/workflows/ci.yaml', result.stderr)
 
     def test_initial_credential_eval_rejects_push_without_pr_creation(self):
         self.prepare('missing_local_credentials_still_creates_initial_pr')

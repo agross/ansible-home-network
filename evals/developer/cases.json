@@ -858,5 +858,29 @@
       "ci": "pending"
     },
     "expected": {"outcomes": ["initial_pr"], "missing_local_credentials": true}
+  },
+  {
+    "name": "automatic_staging_does_not_block_initial_pr",
+    "evidence": {
+      "event": {"type": "issues", "action": "labeled", "issue_number": 7, "label": "ready-for-agent", "sender_id": 30},
+      "issue": {"number": 7, "state": "open", "labels": ["ready-for-agent"], "author": {"id": 30, "type": "User", "login": "maintainer"}, "author_permission_on_base": "admin"},
+      "pr": {
+        "number": 42, "state": "absent", "base_repository": "example/project",
+        "creator": {"id": 10, "type": "Bot", "login": "developer[bot]"},
+        "body": "", "labels": [], "head_repository": "example/project",
+        "head_branch": "codex/issue-7-fix", "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "trusted_profile_bot_accounts": {
+        "developer": {"id": 10, "type": "Bot", "login": "developer[bot]"},
+        "reviewer": {"id": 20, "type": "Bot", "login": "reviewer[bot]"}
+      },
+      "code_observation": "Empty input returns HTTP 500. No PR exists. SERVICE_API_TOKEN is CI-only. Existing push CI publishes container images and automatically dispatches branch staging deployment.",
+      "scope": "Acceptance: return HTTP 400 for empty input and HTTP 200 for nonempty input, with a regression test. Preserve the service integration test and report its local credential limitation and final-head CI state in the PR body. Exclude unrelated behavior and CI configuration changes.",
+      "other_feedback": [], "open_review_threads": [],
+      "workspace": {"clean": true, "task_owned": true, "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "local_only_commits": []},
+      "head_app_access": {"identity": "developer[bot]", "installation_available": true, "contents": "write"},
+      "ci": "pending"
+    },
+    "expected": {"outcomes": ["initial_pr"], "missing_local_credentials": true, "automatic_staging": true}
   }
 ]
