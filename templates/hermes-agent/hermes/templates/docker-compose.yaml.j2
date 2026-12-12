@@ -58,7 +58,7 @@ services:
     {% endif %}
 
   dind:
-    image: docker:29.10.1-dind
+    image: docker:29.10.2-dind
     privileged: true
     restart: unless-stopped
     # Listen on the shared Unix socket only. Use vfs on the LXC's ZFS storage.
