@@ -188,3 +188,9 @@ dashboard:
   show_token_analytics: true
   trusted_proxies:
     - {{ hostvars['proxy-home'].interfaces.lan.ip4.address }}
+
+telemetry:
+  shared_metrics:
+    enabled: false
+    send: false
+    offer_version: 2
