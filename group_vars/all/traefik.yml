@@ -1,1 +1,1 @@
-traefik_desec_propagation_timeout: 5min
+traefik_lego_propagation_timeout: 5min
