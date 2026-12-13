@@ -73,7 +73,17 @@ celsius() {
   printf '%s%d.%d' "$sign" "$degrees" "$tenths"
 }
 
-case "$ZEVENT_SUBCLASS" in
+scrub_event=$ZEVENT_SUBCLASS
+if [ "$scrub_event" = pool_import ]; then
+  # Imported pools can continue a scrub without emitting scrub_resume.
+  status=$(LC_ALL=C "$ZPOOL" status "$ZEVENT_POOL") || exit 0
+  case "$status" in
+    *'scan: scrub in progress'*) scrub_event=scrub_resume ;;
+    *'scan: scrub paused'*) scrub_event=scrub_paused ;;
+  esac
+fi
+
+case "$scrub_event" in
   scrub_start|scrub_resume)
     while temperatures=$(maximum_nvme_temperature); do
       temperature=${temperatures%%:*}
