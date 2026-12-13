@@ -77,22 +77,26 @@ certificatesResolvers:
       dnsChallenge:
         provider: {{ traefik_acme_type }}
         propagation:
-          # By default, the Traefik/lego provider above verifies the TXT records
-          # before letting ACME/Let's Encrypt verify.
-          # The default wait timeout for new TXT records to be publicly visible
-          # on the authoritative DNS servers is 2 minutes. During that time lego
-          # repeatedly checks if the new ones are visible. If not, the check is
-          # retried until the timeout is reached. Otherwise, the certificate
-          # order is passed on to ACME.
+          # Traefik/lego checks TXT record propagation before asking Let's Encrypt
+          # to validate. deSEC's anycast locations can take several minutes to
+          # synchronize: local checks may pass while Let's Encrypt still sees
+          # NXDOMAIN or an old TXT record from another location.
+          # Wait some time  before each local check attempt to reduce this race.
+          # Once a check passes, validation starts without an additional delay.
+          # DESEC_PROPAGATION_TIMEOUT limits the local propagation check loop;
+          # it does not force a minimum wait or extend Let's Encrypt validation.
+          # This delay consumes that timeout, so leave enough time for
+          # checks and retries. This wait cannot guarantee global propagation.
           #
           # https://go-acme.github.io/lego/dns/desec/
+          # https://talk.desec.io/t/inconsistent-propagation-between-authoritative-nameservers-during-acme-dns-01-challenge/1790
           #
           # LEGO_DISABLE_CNAME_SUPPORT needs to be set to true because
           # {{ network.domain }} has a wildcard CNAME record registered in DNS.
           # _acme-challenge.{{ network.domain }} would be resolved to find the
           # delegated domain used for certificate validations.
           # https://letsencrypt.org/2019/10/09/onboarding-your-customers-with-lets-encrypt-and-acme.html#the-advantages-of-a-cname
-          delayBeforeChecks: 10
+          delayBeforeChecks: {{ '3min' | community.general.to_seconds | int }}s
         # Use these DNS servers to find the SOA of the requesting domain.
         # The internal DNS might paint a different picture that is not usable.
         resolvers:
