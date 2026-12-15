@@ -58,6 +58,65 @@
           Run the scheduled rechnungen-consistency audit for GROSSWEBER/rechnungen.
           Follow codebase-consistency-audit. Require fresh successful script output.
           Calibration is report-only. Never add labels or start implementation.
+
+    # These jobs inherit the profile timezone and Telegram destination.
+    - profile: the-dude
+      job:
+        name: on-this-day
+        schedule: '30 6 * * *'
+        deliver: telegram
+        skills:
+          - on-this-day
+        prompt: |-
+          Run exactly one command: python3 /opt/data/profiles/the-dude/skills/personal/on-this-day/scripts/daily.py. Do nothing else: do not read files, inspect state, retry, or send a message yourself.
+
+          Rules for your final response:
+          - If the command exits 0 AND its stdout contains a line starting with 'MEDIA:': echo that stdout VERBATIM as your final response (caption text plus the MEDIA:<path> line) — the scheduler delivers it as a Telegram photo. Do not add anything, do not replace the MEDIA line, do NOT answer [SILENT].
+          - If the command exits 0 but stdout is JSON status like {"status":"already_sent"} or {"status":"no_event"}: respond with exactly [SILENT].
+          - If the command exits non-zero: respond exactly "On This Day konnte heute nicht gesendet werden; es gibt keine Raterunde. Ursache: Der AI-Provider (opencode-go) war zur Laufzeit nicht erreichbar."
+          Do not infer or report a failure after a zero exit.
+
+    - profile: the-dude
+      job:
+        name: kombucha-reminder
+        schedule: '0 9 * * *'
+        deliver: telegram
+        skills:
+          - kombucha-reminder
+        prompt: ''
+
+    - profile: the-dude
+      job:
+        name: etf-morning-check
+        schedule: '0 8 * * 1-5'
+        deliver: telegram
+        skills:
+          - etf-morning-check
+        prompt: ''
+
+    - profile: the-dude
+      job:
+        name: presence-reminders
+        schedule: '0 9-22 * * *'
+        deliver: telegram
+        skills:
+          - presence-reminders
+        prompt: >-
+          Run exactly one command: python3 /opt/data/profiles/the-dude/skills/personal/presence-reminders/scripts/check_reminders.py.
+          Do nothing else — no ioBroker queries, no file edits, no reminder lines of your own.
+          If its stdout is empty, respond with only [SILENT]. Otherwise return its stdout verbatim as the final response
+          (it will be delivered via Telegram automatically).
+
+    - profile: the-dude
+      job:
+        name: kodi-music-summary
+        schedule: '0 20 * * *'
+        deliver: telegram
+        skills:
+          - kodi-music-summary
+        prompt: >-
+          At 20:00 Europe/Berlin, run kodi-music-summary. If tracks were recorded, send the generated German summary
+          and clear only those records after successful delivery. If no tracks were recorded, return [SILENT].
   loop_control:
     label: "{{ item.profile }}/{{ item.job.name }}"
   register: hermes_cron_job
