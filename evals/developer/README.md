@@ -30,7 +30,8 @@ Successful dry preparation is `not_assessed`, not a behavior pass.
 
 An authenticated Codex CLI with file-based authentication is required. Sevro
 uses a private host home; credentials are not copied into the candidate fixture.
-The default model/effort is `gpt-6.1-sol`/`medium`, matching the developer profile.
+The default eval model/effort is `gpt-6.1-sol`/`medium`. The developer profile uses
+`openai-codex/gpt-6.3-sol`.
 Override `--model`, `--effort`, or `--codex-auth-file` explicitly when needed.
 Each native trial consumes the account's model quota.
 
