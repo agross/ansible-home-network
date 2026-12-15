@@ -1,0 +1,49 @@
+- name: Read the live Hermes config
+  ansible.builtin.slurp:
+    src: "{{ hermes_config_path }}"
+  register: hermes_config_slurp
+  failed_when: false
+  no_log: true
+
+# Hermes stamps the file on startup. Compare settings before allowing a write.
+- name: Install Hermes config when settings change
+  when: >-
+    hermes_config_slurp.content is undefined or
+    hermes_live_config is not mapping or
+    (
+      hermes_live_config |
+      ansible.builtin.dict2items |
+      rejectattr('key', 'in', ['_config_version', '_default_plugins_installed']) |
+      ansible.builtin.items2dict |
+      ansible.builtin.to_json(sort_keys=true)
+    ) != (hermes_rendered_config | ansible.builtin.to_json(sort_keys=true))
+  ansible.builtin.template:
+    src: "{{ hermes_config.src }}"
+    dest: "{{ hermes_config_path }}"
+    owner: "{{ hermes_uid }}"
+    group: "{{ hermes_gid }}"
+    mode: "640"
+  vars:
+    hermes_live_config: >-
+      {{
+        hermes_config_slurp.content |
+        ansible.builtin.b64decode |
+        ansible.builtin.from_yaml
+      }}
+    hermes_rendered_config: >-
+      {{
+        lookup('ansible.builtin.template', hermes_config.src) |
+        ansible.builtin.from_yaml
+      }}
+  register: hermes_config_install
+  notify: Restart hermes-agent service
+  diff: false
+
+- name: Enforce permissions on the existing Hermes config
+  when: hermes_config_install is skipped
+  ansible.builtin.file:
+    path: "{{ hermes_config_path }}"
+    state: file
+    owner: "{{ hermes_uid }}"
+    group: "{{ hermes_gid }}"
+    mode: "640"

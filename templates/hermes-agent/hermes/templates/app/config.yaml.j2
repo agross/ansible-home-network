@@ -1,5 +1,8 @@
 # {{ ansible_managed }}
 
+voice:
+  voice_chat_mode: chained
+
 platforms:
   api_server:
     enabled: {{ hermes_api_server_enabled | bool }}

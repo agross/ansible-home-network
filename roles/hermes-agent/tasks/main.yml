@@ -17,19 +17,6 @@
       - "site:{{ site }}"
       - "host:{{ inventory_hostname }}"
 
-- name: Check whether the Hermes config exists
-  ansible.builtin.stat:
-    path: "{{ hermes_root }}/app/config.yaml"
-    get_checksum: false
-  register: hermes_config_stat
-
-- name: Read the live Hermes config
-  when: hermes_config_stat.stat.exists
-  ansible.builtin.slurp:
-    src: "{{ hermes_root }}/app/config.yaml"
-  register: hermes_config_slurp
-  no_log: true
-
 - name: Copy templates
   ansible.builtin.import_tasks: copy-templates.yml
   vars:
@@ -43,20 +30,6 @@
     directory: "{{ lookup('ansible.builtin.first_found', paths, skip=false) }}"
     target: "{{ hermes_root }}"
     notify_: Restart hermes-agent service
-    # Hermes adds a _config_version key to the config file on startup. If the
-    # config file already exists, we want to avoid overwriting it unless the
-    # settings have changed.
-    hermes_live_config: >-
-      {{
-        hermes_config_slurp.content |
-        ansible.builtin.b64decode |
-        ansible.builtin.from_yaml
-      }}
-    hermes_rendered_config: >-
-      {{
-        lookup('ansible.builtin.template', directory ~ '/app/config.yaml.j2') |
-        ansible.builtin.from_yaml
-      }}
     files:
       '**/__pycache__/':
         when: false
@@ -66,33 +39,15 @@
         owner: "{{ hermes_uid }}"
         group: "{{ hermes_gid }}"
         mode: "700"
+      # Compare Hermes settings separately after creating the directories.
       app/config.yaml.j2:
-        owner: "{{ hermes_uid }}"
-        group: "{{ hermes_gid }}"
-        mode: "640"
-        # Hermes stamps the file on startup. Compare settings before allowing a
-        # write.
-        force: >-
-          {{
-            not hermes_config_stat.stat.exists or
-            hermes_live_config is not mapping or
-            (
-              hermes_live_config |
-              ansible.builtin.dict2items |
-              rejectattr('key', 'equalto', '_config_version') |
-              ansible.builtin.items2dict |
-              ansible.builtin.to_json(sort_keys = true)
-            ) !=
-            (hermes_rendered_config | ansible.builtin.to_json(sort_keys = true))
-          }}
+        when: false
       app/.env.j2:
         owner: "{{ hermes_uid }}"
         group: "{{ hermes_gid }}"
         mode: "600"
       app/profiles/*/config.yaml.j2:
-        owner: "{{ hermes_uid }}"
-        group: "{{ hermes_gid }}"
-        mode: "640"
+        when: false
       app/profiles/*/.env.j2:
         owner: "{{ hermes_uid }}"
         group: "{{ hermes_gid }}"
@@ -156,14 +111,20 @@
         mode: "600"
         notify_: Reload hermes-agent service
 
-- name: Enforce permissions on the existing Hermes config
-  when: hermes_config_stat.stat.exists
-  ansible.builtin.file:
-    path: "{{ hermes_root }}/app/config.yaml"
-    state: file
-    owner: "{{ hermes_uid }}"
-    group: "{{ hermes_gid }}"
-    mode: "640"
+- name: Configure Hermes and its profiles
+  ansible.builtin.include_tasks: config.yml
+  loop: >-
+    {{
+      query('community.general.filetree', hermes_templates) |
+      selectattr('path', 'match', '^app/(profiles/[^/]+/)?config[.]yaml[.]j2$') |
+      list
+    }}
+  loop_control:
+    loop_var: hermes_config
+    label: "{{ hermes_config.path }}"
+  vars:
+    hermes_templates: "{{ playbook_dir }}/templates/{{ ansible_role_name }}/{{ inventory_hostname }}/templates"
+    hermes_config_path: "{{ hermes_root }}/{{ hermes_config.path | ansible.builtin.splitext | first }}"
 
 - name: Update docker-compose images
   ansible.builtin.import_tasks: docker-compose-update.yml
