@@ -1,9 +1,12 @@
 - name: Read the live Hermes config
   ansible.builtin.slurp:
-    src: "{{ hermes_config_path }}"
-  register: hermes_config_slurp
+    src: "{{ hermes_config.dst }}"
+  loop: "{{ hermes_configs }}"
+  loop_control:
+    loop_var: hermes_config
+    label: "{{ hermes_config.dst }}"
+  register: hermes_config_reads
   failed_when: false
-  no_log: true
 
 # Hermes stamps the file on startup. Compare settings before allowing a write.
 - name: Install Hermes config when settings change
@@ -18,12 +21,19 @@
       ansible.builtin.to_json(sort_keys=true)
     ) != (hermes_rendered_config | ansible.builtin.to_json(sort_keys=true))
   ansible.builtin.template:
-    src: "{{ hermes_config.src }}"
-    dest: "{{ hermes_config_path }}"
+    src: "{{ directory }}/{{ hermes_config.src }}"
+    dest: "{{ hermes_config.dst }}"
     owner: "{{ hermes_uid }}"
     group: "{{ hermes_gid }}"
     mode: "640"
+  # Reuse the discovered paths without exposing slurped content in loop items.
+  loop: "{{ hermes_config_reads.results | map(attribute='hermes_config') | list }}"
+  loop_control:
+    loop_var: hermes_config
+    index_var: hermes_config_index
+    label: "{{ hermes_config.src }}"
   vars:
+    hermes_config_slurp: "{{ hermes_config_reads.results[hermes_config_index] }}"
     hermes_live_config: >-
       {{
         hermes_config_slurp.content |
@@ -32,18 +42,27 @@
       }}
     hermes_rendered_config: >-
       {{
-        lookup('ansible.builtin.template', hermes_config.src) |
+        lookup('ansible.builtin.template', directory ~ '/' ~ hermes_config.src) |
         ansible.builtin.from_yaml
       }}
-  register: hermes_config_install
+  register: hermes_config_installs
   notify: Restart hermes-agent service
   diff: false
 
 - name: Enforce permissions on the existing Hermes config
-  when: hermes_config_install is skipped
   ansible.builtin.file:
-    path: "{{ hermes_config_path }}"
+    path: "{{ hermes_config.dst }}"
     state: file
     owner: "{{ hermes_uid }}"
     group: "{{ hermes_gid }}"
     mode: "640"
+  loop: >-
+    {{
+      hermes_config_installs.results |
+      select('ansible.builtin.skipped') |
+      map(attribute = 'hermes_config') |
+      list
+    }}
+  loop_control:
+    loop_var: hermes_config
+    label: "{{ hermes_config.src }} -> {{ hermes_config.dst }}"

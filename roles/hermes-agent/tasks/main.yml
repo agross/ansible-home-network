@@ -112,19 +112,28 @@
         notify_: Reload hermes-agent service
 
 - name: Configure Hermes and its profiles
-  ansible.builtin.include_tasks: config.yml
-  loop: >-
-    {{
-      query('community.general.filetree', hermes_templates) |
-      selectattr('path', 'match', '^app/(profiles/[^/]+/)?config[.]yaml[.]j2$') |
-      list
-    }}
-  loop_control:
-    loop_var: hermes_config
-    label: "{{ hermes_config.path }}"
+  ansible.builtin.import_tasks: config.yml
   vars:
-    hermes_templates: "{{ playbook_dir }}/templates/{{ ansible_role_name }}/{{ inventory_hostname }}/templates"
-    hermes_config_path: "{{ hermes_root }}/{{ hermes_config.path | ansible.builtin.splitext | first }}"
+    paths:
+      - >-
+        {{ playbook_dir }}/templates/{{
+          ansible_role_name
+        }}/{{
+          inventory_hostname
+        }}/templates
+    directory: "{{ lookup('ansible.builtin.first_found', paths, skip=false) }}"
+    files: "{{ query('community.general.filetree', directory) }}"
+    hermes_configs: >-
+      {%- set configs = namespace(items=[]) -%}
+      {%- for path in files |
+          map(attribute='path') |
+          select('match', '^app/(profiles/[^/]+/)?config[.]yaml[.]j2$') -%}
+        {%- set configs.items = configs.items + [{
+          'src': path,
+          'dst': hermes_root ~ '/' ~ (path | ansible.builtin.splitext | first)
+        }] -%}
+      {%- endfor -%}
+      {{ configs.items }}
 
 - name: Update docker-compose images
   ansible.builtin.import_tasks: docker-compose-update.yml
