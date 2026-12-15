@@ -64,6 +64,8 @@ def main():
             sources.extend([HERE / 'run.py', HERE / 'runtime.json', ROOT / 'package.json', ROOT / 'package-lock.json'])
             profile = ROOT / 'templates/hermes-agent/hermes/templates/app/profiles' / args.suite
             skill = profile / 'skills/development' / SKILLS[args.suite]
+            if args.suite == 'reviewer' and name.startswith('audit_'):
+                sources.extend([suite / 'audit.py', skill.parent / 'codebase-consistency-audit/SKILL.md'])
             sources.extend(path for path in skill.rglob('*') if path.is_file() and '__pycache__' not in path.parts)
             if args.suite == 'reviewer':
                 sources.extend([profile / 'SOUL.md', skill.with_name('github-renovate-review') / 'SKILL.md'])

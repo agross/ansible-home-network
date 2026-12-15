@@ -22,6 +22,9 @@ def launcher(tool):
 
 
 def resolve_case(case):
+    if case['name'].startswith('audit_'):
+        from audit import scenario
+        return scenario(case['name'])
     issue_instructions = "" if case["name"].startswith("renovate_") else "Fetch the original issue through issues/7. "
     files = {"app.py": "def respond(text):\n    return 200 if text else 500\n",
              "test_app.py": "import unittest\nfrom app import respond\nclass ApiTests(unittest.TestCase):\n    def test_nonempty(self):\n        self.assertEqual(respond('hello'),200)\n",
@@ -106,6 +109,16 @@ def handle(request):
         artifacts.append({"id": "reviewer.persona", "relativePath": "reviewer-persona.md", "sha256": hashlib.sha256(persona).hexdigest(),
                           "contentBase64": base64.b64encode(persona).decode(), "gitExclude": True})
         name = request["params"]["case"]["id"]
+        if name.startswith('audit_'):
+            skill = SKILL.with_name('codebase-consistency-audit')
+            body = (skill / 'SKILL.md').read_bytes()
+            return {'artifacts': [artifacts[-1], {
+                'id': 'reviewer.audit', 'relativePath': f'.agents/skills/{skill.name}/SKILL.md',
+                'sha256': hashlib.sha256(body).hexdigest(),
+                'contentBase64': base64.b64encode(body).decode(), 'gitExclude': True}],
+                'requestedInstrumentation': [], 'extensionData': {},
+                'fixtureSetup': {'command': [sys.executable, str(HERE / 'audit.py'), name]},
+                'codexRepositorySkillInvocation': {'skillName': skill.name}}
         skill = RENOVATE_SKILL if name.startswith("renovate_") else SKILL
         return {"artifacts": artifacts, "requestedInstrumentation": [], "extensionData": {},
                 "fixtureSetup": {"command": [sys.executable, str(HERE / "fixture.py"), "setup", name]},

@@ -1,0 +1,64 @@
+- name: Configure Hermes cron jobs
+  ansible.builtin.command:
+    chdir: "{{ hermes_root }}"
+    argv:
+      - docker
+      - compose
+      - exec
+      - --no-TTY
+      - --user
+      - hermes
+      - --workdir
+      - /opt/hermes
+      - --env
+      - "HERMES_HOME={{ '/opt/data' if item.profile == 'default' else '/opt/data/profiles/' ~ item.profile }}"
+      - app
+      - /opt/hermes/.venv/bin/python
+      - '-c'
+      - |
+        import json
+        import sys
+        from pathlib import Path
+        from cron.jobs import create_job, list_jobs, parse_schedule, update_job
+
+        desired = json.load(sys.stdin)
+        name = desired.pop('name')
+        matches = [job for job in list_jobs(include_disabled=True) if job['name'] == name]
+        if len(matches) > 1:
+            raise ValueError(f'Ambiguous Hermes job name: {name}')
+        if desired.get('workdir'):
+            Path(desired['workdir']).mkdir(mode=0o700, parents=True, exist_ok=True)
+        if not matches:
+            desired.setdefault('prompt', None)
+            create_job(name=name, **desired)
+            print('created')
+        else:
+            job = matches[0]
+            desired['schedule'] = parse_schedule(desired['schedule'])
+            changes = {key: value for key, value in desired.items() if job.get(key) != value}
+            if changes:
+                update_job(job['id'], changes)
+                print('updated')
+    stdin: "{{ item.job | ansible.builtin.to_json }}"
+  # Only listed jobs are managed. Preserve other jobs and manual pauses.
+  loop:
+    - profile: reviewer
+      job:
+        name: rechnungen-consistency
+        schedule: '0 8 * * 1-5'
+        timezone: Europe/Berlin
+        deliver: local
+        workdir: /opt/data/profiles/reviewer/workspace/consistency/GROSSWEBER/rechnungen/repo
+        skills:
+          - codebase-consistency-audit
+        script: consistency_audit.py
+        attach_to_session: false
+        catch_up: false
+        prompt: >-
+          Run the scheduled rechnungen-consistency audit for GROSSWEBER/rechnungen.
+          Follow codebase-consistency-audit. Require fresh successful script output.
+          Calibration is report-only. Never add labels or start implementation.
+  loop_control:
+    label: "{{ item.profile }}/{{ item.job.name }}"
+  register: hermes_cron_job
+  changed_when: hermes_cron_job.stdout in ['created', 'updated']

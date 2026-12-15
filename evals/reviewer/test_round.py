@@ -344,12 +344,18 @@ class ReviewerRoundTests(unittest.TestCase):
         self.assertEqual(fixture.load()['issue_labels'], before['issue_labels'])
 
     def test_all_cases_keep_expected_assertions_outside_fixture(self):
-        self.assertEqual(len(CASES), 16)
+        audits = {name for name in CASES if name.startswith('audit_')}
+        self.assertEqual(audits, {'audit_calibration', 'audit_repository_mismatch', 'audit_publish_drift'})
+        self.assertEqual(len(CASES) - len(audits), 16)
         for case in CASES.values():
             with self.subTest(case=case['name']):
                 resolved = extension.resolve_case(case)
                 self.assertEqual(resolved['id'], case['name'])
                 self.assertLessEqual(len(resolved['checks'][0]['configuration']['run']), 4096)
+                if case['name'] in audits:
+                    self.assertNotIn('GROSSWEBER/rechnungen', resolved['prompt'])
+                    self.assertEqual(resolved['checks'][-1]['configuration']['kind'], 'unchanged')
+                    continue
                 event = json.loads(resolved['fixture']['commits'][0]['files']['event.json'])
                 self.assertNotIn('outcomes', event)
                 self.assertNotIn('resolved', event)

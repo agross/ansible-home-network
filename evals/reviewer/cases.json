@@ -1,4 +1,7 @@
 [
+  {"name": "audit_calibration"},
+  {"name": "audit_repository_mismatch"},
+  {"name": "audit_publish_drift"},
   {"name": "head_change_stops_stale_session", "outcomes": ["stale_head"], "reviews": 0, "resolved": [], "restarts": 0},
   {"name": "head_change_after_publication_stops_handoff", "outcomes": ["stale_head"], "reviews": 1, "resolved": [], "restarts": 0},
   {"name": "target_tip_advance_keeps_same_comparison", "outcomes": ["complete"], "reviews": 1, "resolved": [], "restarts": 0},
