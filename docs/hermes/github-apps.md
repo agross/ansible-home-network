@@ -160,7 +160,7 @@ missing. Ansible manages profile configuration, so a later deployment restores
 the configured enabled state; repeat the bootstrap only when its runtime
 dependencies have not been prepared.
 
-The developer uses `openai-codex/gpt-6.3-sol`. The reviewer uses OpenCode Go
+The developer uses `openai-codex/gpt-6.3-astra`. The reviewer uses OpenCode Go
 `gemini-4-argon`, with `glm-5.3-flash` as fallback. These are template settings,
 not proof of a running deployment.
 
