@@ -9,7 +9,7 @@ cadvisor_version: "{{ cadvisor_release_version[1:] }}"
 cadvisor_port: 9280
 
 # renovate: github-releases=prometheus-community/ipmi_exporter
-ipmi_exporter_version: 1.10.1
+ipmi_exporter_version: 1.11.1
 ipmi_exporter_system_user: root
 
 # renovate: github-releases=prometheus-community/smartctl_exporter
