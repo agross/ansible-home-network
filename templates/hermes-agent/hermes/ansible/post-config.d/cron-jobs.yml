@@ -73,7 +73,7 @@
           Rules for your final response:
           - If the command exits 0 AND its stdout contains a line starting with 'MEDIA:': echo that stdout VERBATIM as your final response (caption text plus the MEDIA:<path> line) — the scheduler delivers it as a Telegram photo. Do not add anything, do not replace the MEDIA line, do NOT answer [SILENT].
           - If the command exits 0 but stdout is JSON status like {"status":"already_sent"} or {"status":"no_event"}: respond with exactly [SILENT].
-          - If the command exits non-zero: respond exactly "On This Day konnte heute nicht gesendet werden; es gibt keine Raterunde. Ursache: Der AI-Provider (opencode-go) war zur Laufzeit nicht erreichbar."
+          - If the command exits non-zero: respond exactly "On This Day konnte heute nicht gesendet werden; es gibt keine Raterunde. Ursache: Auswahl oder Bildgenerierung ist fehlgeschlagen."
           Do not infer or report a failure after a zero exit.
 
     - profile: the-dude
