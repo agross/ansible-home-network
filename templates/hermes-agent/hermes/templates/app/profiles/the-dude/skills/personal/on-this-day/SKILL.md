@@ -9,7 +9,7 @@ metadata:
     blueprint:
       schedule: "30 6 * * *"
       deliver: telegram
-      prompt: "Run exactly one command: python3 ${HERMES_SKILL_DIR}/scripts/daily.py. Do nothing else: do not read files, inspect state, retry, or send a message yourself. If the command exits 0 AND its stdout contains a line starting with 'MEDIA:', echo that stdout verbatim as your final response (caption plus MEDIA line) — never answer [SILENT] in that case; the scheduler delivers it as the Telegram photo. If it exits 0 but stdout is plain JSON status ({\"status\":\"already_sent\"} or {\"status\":\"no_event\"}), respond with exactly [SILENT]. If it exits non-zero, respond exactly: 'On This Day konnte heute nicht gesendet werden; es gibt keine Raterunde. Ursache: Der AI-Provider (opencode-go) war zur Laufzeit nicht erreichbar.' Do not infer or report a failure after a zero exit."
+      prompt: "Run exactly one command: python3 ${HERMES_SKILL_DIR}/scripts/daily.py. Do nothing else: do not read files, inspect state, retry, or send a message yourself. If the command exits 0 AND its stdout contains a line starting with 'MEDIA:', echo that stdout verbatim as your final response (caption plus MEDIA line) — never answer [SILENT] in that case; the scheduler delivers it as the Telegram photo. If it exits 0 but stdout is plain JSON status ({\"status\":\"already_sent\"} or {\"status\":\"no_event\"}), respond with exactly [SILENT]. If it exits non-zero, respond exactly: 'On This Day konnte heute nicht gesendet werden; es gibt keine Raterunde. Ursache: Auswahl oder Bildgenerierung ist fehlgeschlagen.' Do not infer or report a failure after a zero exit."
       no_agent: false
 ---
 
@@ -103,13 +103,11 @@ image failed inspection unless Alex explicitly asks after the game state is
 closed. A failed or unsent image is not a round: do not accept a guess, reveal
 the event, say “richtig”, or congratulate Alex.
 
-**Failure vs. no-event (lesson from 2026-09-21):** `daily.py` distinguishes a technical
-failure in the `hermes chat` selection subcalls (rc != 0 → exit 1, stdout empty →
-cron agent reports the failure line mentioning that the AI provider was
-unreachable) from a genuinely unsuitable candidate pool (`no_event`, exit 0 →
-`[SILENT]`). Never collapse provider/credential errors into `no_event`.
-Validate changes to `daily.py` against the triple (exit code, stdout shape,
-cron prompt contract) before the next 06:30 run.
+**Failure vs. no-event:** `daily.py` distinguishes a technical failure in selection or generation (nonzero exit → report failure without attributing an unverified root cause) from a genuinely unsuitable candidate pool (`no_event`, exit 0 → `[SILENT]`). Never collapse provider/credential errors into `no_event`. Validate changes to `daily.py` against the triple (exit code, stdout shape, cron prompt contract) before the next scheduled run.
+
+**Swallowed generate errors (17.12.2026):** `on_this_day.py` catches all generate failures and prints only `{"status":"error","type":"CalledProcessError","message":"Operation failed; inspect state before retrying."}` — the real cause is never visible in `daily.py` output. Do not attribute it to provider reachability (the cron report "opencode-go nicht erreichbar" for 17.12. was a misattribution; MiniMax actually returned HTTP 422). Diagnose by re-running the embedded image runner manually with the profile `.env` sourced (`MINIMAX_API_KEY`) and full stderr visible. Cause that day: MiniMax safety filter rejected brand/military words ("stormtrooper", "lightsaber") in a cinema-premiere prompt → 422, not billed. Fix: reword `visual_description` neutrally, keep the staged event, write the same text into `selection-*.json`, `event.json image_prompt`, and `prompt-*.txt`, then generate once more.
+
+**Repair-run narration leaks events:** during an interactive retry, describing the fix in chat ("Event bleibt unverändert: Kino-Premiere 2015") spoils the round before the image is even sent. Event details, years and categories are private until the guess phase — narrate repairs in generic terms only.
 
 **Spoiler guard (lesson learned 2026-09-21):** in interactive manual runs,
 narrating the candidate evaluation in the chat leaks the selected event —
@@ -149,8 +147,15 @@ not cleared unless the user explicitly authorizes a replacement.
 
 **Reveal tone:** when Alex's guess is correct, say so clearly and warmly; do not
 become cryptic or unusually terse merely because an earlier round was
-misattributed. If the image was invalid or the event was leaked, state that
-plainly instead of pretending the guess was independent.
+misattributed. If only the broad category is right (a conference, election,
+console or demonstration), distinguish it from the specific event instead of
+calling the whole answer correct or wrong. If a generated sign gives away the
+answer, shows a wrong year, or the scene lacks a distinguishing clue, acknowledge
+that defect plainly after the reveal; never treat lettering in generated art as
+historical evidence or imply Alex should have inferred an unpictured winner,
+model or topic. Do not assert that depicted weather or props matched the real
+event without independent evidence. If the event was leaked, do not pretend
+the guess was independent.
 
 ## Guess and reveal
 
