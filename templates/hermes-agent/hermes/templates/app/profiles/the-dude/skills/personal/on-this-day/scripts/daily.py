@@ -136,12 +136,28 @@ def pick_event(events):
     # This spends text-selection calls only; MiniMax is called exactly once,
     # after a candidate passes validation.
     generic_markers = ('quiet everyday scene related to', 'show the seconds before it happened through')
+    # The image provider's safety filter rejects descriptions containing
+    # franchise/brand names, named weapons or explicit violent imagery with an
+    # HTTP 422 — and that failure costs a paid generation attempt (verified
+    # 17./18.12.2026). The LLM is told to keep descriptions generic; this list
+    # is the hard backstop before anything reaches staging.
+    safety_triggers = (
+        'star wars', 'star trek', 'lightsaber', 'stormtrooper', 'skywalker',
+        'jedi', 'sith', 'darth', 'swastika', 'nazi', 'hitler', 'ss uniform',
+        'rifle', 'pistol', 'machine gun', 'handgun', 'revolver', 'knife',
+        'blood', 'corpse', 'dead body', 'explosion', 'bomb', 'grenade',
+        'missile', 'tank',
+    )
     for candidate in cand:
         prompt = (
             "You evaluate ONE historical event for Alex's daily image guessing game. "
             "Return ONLY compact JSON: {\"visual_description\": \"<english 60-90 words>\"} "
             "when the event is positive or neutral, relevant to a German tech-savvy adult, "
             "and can be shown through specific people, actions, setting and objects seconds before it happened. "
+            "Write the description as a neutral generic scene: no brand or franchise names, "
+            "no named characters or weapons, no military ranks, uniforms or insignia, no explicit "
+            "violent imagery — evoke the occasion through generic props and actions instead, "
+            "because the image provider's safety filter rejects such wording. "
             "Return ONLY null if it is negative, unsuitable, or cannot yield concrete visual clues. "
             f"Event: {candidate['year']}: {candidate['text']}"
         )
@@ -161,6 +177,9 @@ def pick_event(events):
         if not (20 <= len(desc.split()) <= 110):
             continue
         if any(marker in desc.casefold() for marker in generic_markers):
+            continue
+        if any(trigger in desc.casefold() for trigger in safety_triggers):
+            log('description contains safety-trigger wording; skipping candidate.')
             continue
         return candidate, desc
     return None, None
