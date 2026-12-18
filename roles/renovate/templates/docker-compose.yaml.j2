@@ -50,6 +50,9 @@ services:
 
       MEND_RNV_WEBHOOK_SECRET: {{ renovate_webhook_secret }}
 
+      # Avoid GHCR congestion at the top of the hour.
+      MEND_RNV_CRON_JOB_SCHEDULER_ALL: '13 * * * *'
+
       MEND_RNV_WORKER_CLEANUP: 0 0 * * *
 
       # Server API config.
