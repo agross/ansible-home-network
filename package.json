@@ -5,10 +5,17 @@
     "test": "npm run test:developer && npm run test:reviewer",
     "test:developer": "python3 -m unittest discover --start-directory evals/developer --pattern 'test_*.py' --verbose",
     "test:reviewer": "python3 -m unittest discover --start-directory evals/reviewer --pattern 'test_*.py' --verbose",
-    "eval": "python3 evals/run.py"
+    "eval": "python3 evals/run.py",
+    "validate:openspec": "openspec validate --all --strict"
   },
   "devDependencies": {
-    "@bjoernrochel/sevro": "1.3.0"
+    "@bjoernrochel/sevro": "1.3.0",
+    "@fission-ai/openspec": "2.3.0"
+  },
+  "overrides": {
+    "@fission-ai/openspec": {
+      "skills": "1.11.0"
+    }
   },
   "engines": {
     "node": ">=24.13.0"
