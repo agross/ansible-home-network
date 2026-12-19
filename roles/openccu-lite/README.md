@@ -20,6 +20,15 @@ import and the requested firmware version for later API updates. The role reuses
 an already staged copy of the requested firmware and verifies the running
 version after installation.
 
+## One-time upgrade from GitHub-hosted firmware
+
+Versions 2.2.0 and 2.3.0-rc still check GitHub for updates. When the pin
+moves to a stable 3.x release, upgrade these VMs once before running the role.
+Download `openccu-lite-x86_64-ova-<version>.zip` for the pinned version from
+[Gitea releases](https://git.openccu-lite.de/openccu-lite/openccu-lite/releases).
+Upload the ZIP under **System → Updates**, then restart and install.
+Subsequent updates can use the appliance API again.
+
 ## Backups on Nest
 
 Create a separate API token with the `backup` scope. Store it as

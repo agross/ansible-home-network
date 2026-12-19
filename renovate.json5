@@ -53,6 +53,17 @@
   },
   packageRules: [
     {
+      matchDatasources: [
+        'gitea-releases',
+      ],
+      matchPackageNames: [
+        'openccu-lite/openccu-lite',
+      ],
+      registryUrls: [
+        'https://git.openccu-lite.de',
+      ],
+    },
+    {
       description: 'Ansible execution environment appends a numeric build number',
       matchDatasources: [
         'docker',
