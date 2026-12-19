@@ -18,6 +18,3 @@ proxmox:
       discard: true
       iothread: true
       ssd: true
-  usb:
-    # Sonoff Zigbee stick.
-    usb0: host=10c4:ea60
