@@ -5,17 +5,43 @@
       - not (openccu_lite_firmware.json.staged.recovery_armed | default(false))
     fail_msg: A firmware operation is already in progress. Wait for it to finish before retrying.
 
-- name: Download the pinned firmware release
+- name: Stage the pinned firmware through the controller
   when: openccu_lite_firmware.json.staged.version | default('') != openccu_lite_version
-  ansible.builtin.uri:
-    url: "{{ openccu_lite_update_url }}/download"
-    method: POST
-    body_format: json
-    body:
-      version: "{{ openccu_lite_version }}"
-    timeout: 900
-  no_log: true
-  changed_when: true
+  block:
+    - name: Create a temporary directory for the firmware
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: openccu-lite-
+      register: openccu_lite_update_directory
+
+    - name: Download the firmware ZIP and verify its published SHA-256
+      ansible.builtin.get_url:
+        url: "{{ openccu_lite_zip_url }}"
+        checksum: "sha256:{{ openccu_lite_zip_url }}.sha256"
+        dest: "{{ openccu_lite_update_directory.path }}/{{ openccu_lite_zip_name }}"
+        mode: "0600"
+        use_netrc: false
+        timeout: 900
+      register: openccu_lite_zip
+
+    - name: Upload the verified firmware to the appliance
+      ansible.builtin.uri:
+        url: "{{ openccu_lite_update_url }}/upload?name={{ openccu_lite_zip_name | urlencode }}"
+        method: POST
+        headers:
+          Authorization: "Bearer {{ openccu_lite_api_token | ansible.builtin.mandatory }}"
+          Content-Type: application/octet-stream
+        src: "{{ openccu_lite_zip.dest }}"
+        remote_src: true
+        timeout: 900
+      no_log: true
+      changed_when: true
+  always:
+    - name: Remove temporary firmware files
+      when: openccu_lite_update_directory.path is defined
+      ansible.builtin.file:
+        path: "{{ openccu_lite_update_directory.path }}"
+        state: absent
 
 - name: Wait until the requested firmware is staged
   ansible.builtin.uri:
