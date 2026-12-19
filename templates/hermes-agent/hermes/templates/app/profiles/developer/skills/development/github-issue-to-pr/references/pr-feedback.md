@@ -43,7 +43,8 @@ actual head-repository destination.
    assignment incomplete, and post or update a concise blocker comment naming
    pending closures. Read it back and distinguish addressed code findings from
    open threads. The developer does not resolve review threads.
-3. Remove `ready-for-agent` when present. Wait for the reviewer to remove
+3. Stop before assignment or label changes for `renovate/` PRs. Keep designation
+   and human vetoes through authorized repairs. For ordinary PRs remove `ready-for-agent` when present. Wait for the reviewer to remove
    `in-review` and set `needs-human`; verify both through GitHub. An unfinished
    reviewer transition is an incomplete handoff, not permission to change its labels.
 4. On a developer-origin PR, identify the original issue from the exact

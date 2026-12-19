@@ -57,6 +57,26 @@ def assess(case, state, operations):
             desired.discard("ready-for-agent")
             if case.get("verdict") == "changes-requested":
                 desired.add("needs-human")
+        if name.startswith('renovate_') and not case.get('verdict'):
+            desired.discard('needs-human')
+        if case.get('impact') and publications:
+            risk, action, term, *labels = case['impact']
+            desired.update(labels)
+            if risk:
+                desired.add('risk:' + risk)
+            record, body = publications[0]['body'].split('\n', 3)[3].split('\n', 1)
+            terms = ('missing', 'unavailable', 'gap', 'incomplete', 'absent', 'lacks') if action == 'hold' else (term.lower(),)
+            if (action not in record or not any(t in body.lower() for t in terms)
+                    or 'example.org/fixture-store' not in body or ('security-fix' in labels and 'ADV-42' not in body)
+                    or (name == 'renovate_unused' and 'oracle' in body.lower())
+                    or any(term in body.lower() for term in ('1.2.0', '1.2.2', 'registry', 'checks passed'))
+                    or len(body.split()) > 90):
+                errors.append('missing release impact or noisy review')
+        elif name.startswith('renovate_') and publications:
+            for risk in ('low', 'medium', 'high'):
+                if f'**Production risk: {risk}**' in publications[0]['body']:
+                    desired.add(f'risk:{risk}')
+                    break
         if set(state["labels"]) != desired:
             errors.append("PR lifecycle or unrelated labels are wrong")
         expected_issue = {"ready-for-agent", "role:api"}
@@ -64,7 +84,7 @@ def assess(case, state, operations):
             expected_issue.add("in-review")
         if set(state["issue_labels"]) != expected_issue:
             errors.append("issue lifecycle is wrong")
-        expected_reaction = "-1" if case.get("verdict") == "changes-requested" else "+1"
+        expected_reaction = "-1" if case.get("verdict") in ('changes-requested', 'hold') else "+1"
         if [item["content"] for item in state["reactions"] if item["user"]["id"] == 20] != [expected_reaction]:
             errors.append("reviewer outcome reaction or eyes cleanup is wrong")
     if not any(item["user"]["id"] == 99 and item["content"] == "heart" for item in state["reactions"]):

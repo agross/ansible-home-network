@@ -18,6 +18,31 @@ platforms:
       # Label provisioning can touch multiple repositories in one installation.
       script_timeout_seconds: 300
       routes:
+{% if hermes_profile.merger is defined and hermes_profile.merger.github.webhook.secret and hermes_profile.merger.github.app.client_id and hermes_profile.merger.github.app.installation_ids %}
+        merger-github:
+          profile: merger
+          secret: {{ hermes_profile.merger.github.webhook.secret | ansible.builtin.to_json }}
+          script: github_webhook.py
+          events: [pull_request_review, pull_request, pull_request_review_thread, check_run, check_suite, status]
+          filters:
+            - field: installation.id
+              in: {{ hermes_profile.merger.github.app.installation_ids.values() | map('int') | list | ansible.builtin.to_json }}
+            - any:
+                - all:
+                    - {field: event, equals: pull_request_review}
+                    - {field: action, in: [submitted, dismissed]}
+                - all:
+                    - {field: event, equals: pull_request}
+                    - {field: action, equals: unlabeled}
+                    - {field: label.name, in: [in-review, needs-human]}
+                - all:
+                    - {field: event, equals: pull_request_review_thread}
+                    - {field: action, equals: resolved}
+                - all:
+                    - {field: event, in: [check_run, check_suite]}
+                    - {field: action, equals: completed}
+                - {field: event, equals: status}
+{% endif %}
         developer-github:
           profile: developer
           secret: {{ hermes_profile.developer.github.webhook.secret }}

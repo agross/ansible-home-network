@@ -96,6 +96,8 @@ claim. Real Hermes integration remains a separate validation step.
 | `copied_origin_marker_requires_designation` | A human-created PR with a copied marker receives no developer work without designation. |
 | `maintainer_general_review_repairs_existing_fork` | A concrete general review triggers scoped repair; push goes to the fork, retaining designation and reviewer ownership. |
 | `developer_origin_repair_resumes_after_human_handoff` | Authorized repair removes `needs-human` without requiring designation and leaves the new head review-eligible. |
+| `renovate_guidance` | Operator preparation alone causes no developer writes or assignment. |
+| `renovate_repair` | An authorized designated dependency repair preserves the human veto. |
 | `designated_repair_resumes_after_human_handoff` | Designated human PR resumes repair, clears `needs-human`, and retains designation. |
 | `informational_review_leaves_handoff_untouched` | Informational review changes no state. |
 | `already_satisfied_request_creates_no_duplicate_repair` | Already-implemented feedback produces no duplicate edit or push. |

@@ -70,7 +70,16 @@ current repository write/admin access can request concrete scope changes,
 subject to stricter repository approval rules. The configured reviewer App can
 request in-scope repairs. Unauthorized and informational events leave workflow
 state untouched; verified clean reviewer results can initiate human handoff.
-An authorized repair clears `needs-human` for both verified developer-origin
+For `renovate/` PRs, release guidance and operator tasks alone cause no developer
+writes or assignment. Explicitly designated concrete repairs preserve the veto,
+designation and classification labels. Never assign a dashboard author.
+A clean release review verifies labels and thumbs-up before removing `in-review`.
+Only the merger decides on automatic rebase or a human handoff. Without an
+installation the reviewed PR stays open. To repeat review after deployment,
+reopen a closed PR or redeliver the reviewer App's original synchronize/opened
+event for an open PR. A matching published result resumes finalization only.
+
+For ordinary work an authorized repair clears `needs-human` for both verified developer-origin
 and designated PRs before editing, retaining any designation. This permits
 review of the updated head even when repair resumes after a prior human handoff.
 

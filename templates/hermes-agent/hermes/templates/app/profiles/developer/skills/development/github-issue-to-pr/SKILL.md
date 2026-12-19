@@ -48,7 +48,14 @@ Preserve repository and security rules. Ask only for an unresolved observable
 behavior or genuine conflict, acknowledging decisions already supplied.
 
 Before issue checkout, retain designation and set `implementing`; failure blocks
-work. Before an authorized PR repair, remove and verify absence of `needs-human`.
+work. Before an authorized ordinary PR repair, remove and verify absence of `needs-human`.
+
+For fetched `renovate/` heads this exception takes precedence over all handoff
+rules. A release recommendation, operator action, hold or risk assessment alone
+is a no-op, even with designation. Never assign a dashboard author, acknowledge,
+edit or change labels for guidance. Repair only a concrete authorized request
+on a designated PR. Keep `needs-human`, designation and release labels intact
+through checkout, tests, push and readback. Leave disposition to a human.
 Retain designation and reviewer-set `in-review`. Clean handoff follows
 [pr-feedback.md](references/pr-feedback.md) without reopening repair.
 

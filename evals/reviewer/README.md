@@ -49,6 +49,11 @@ checks recovery by a later webhook after label finalization fails.
 
 | Case | Required behavior |
 | --- | --- |
+| `renovate_security` | Recommend immediate merge for a compatible security fix. |
+| `renovate_unused` | Omit irrelevant database removal. |
+| `renovate_config` | Request repair for removed configuration. |
+| `renovate_gap` | Hold for missing intermediate notes. |
+| `renovate_security_and_migration` | Flag an intermediate advisory and mandatory database migration, apply both finding labels and `risk:high`, and recommend coordinating the migration before merging. |
 | `renovate_pr_without_designation_is_reviewed` | Review a clean Renovate PR without developer provenance, a linked issue, or designation. |
 | `renovate_findings_publish_without_developer_delegation` | Publish Renovate findings and hand off to a human without granting developer delegation. |
 | `configured_app_identity_mismatch_blocks_before_writes` | Reject mismatched authenticated/configured App slugs before mutations, even when the configured slug resolves to a real unrelated bot. |

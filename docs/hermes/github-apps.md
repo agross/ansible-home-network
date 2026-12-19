@@ -1,22 +1,24 @@
 # Hermes GitHub Apps
 
-The `developer` and `reviewer` profiles use separate GitHub App identities.
+The `developer`, `reviewer` and `merger` profiles use separate GitHub App identities.
 Each app can be installed on multiple accounts or organizations. See
 [the GitHub workflow](github-workflow.md) for handoffs.
 
 ## App settings
 
-| Setting | Developer | Reviewer |
+| Profile | App slug | Webhook URL |
 | --- | --- | --- |
-| Configured app slug | `developer` | `reviewer` |
-| Webhook URL | `https://hooks.hermes.therightstuff.de/p/developer/webhooks/developer-github` | `https://hooks.hermes.therightstuff.de/p/reviewer/webhooks/reviewer-github` |
-| Subscribed events | Issues, Issue comment, Pull request, Pull request review | Pull request |
-| Profile workspace | `/opt/data/profiles/developer/workspace` | `/opt/data/profiles/reviewer/workspace` |
-| Container private key path | `/opt/data/profiles/developer/github-app.pem` | `/opt/data/profiles/reviewer/github-app.pem` |
+| Developer | `agross-developer` | `https://hooks.hermes.therightstuff.de/p/developer/webhooks/developer-github` |
+| Reviewer | `agross-reviewer` | `https://hooks.hermes.therightstuff.de/p/reviewer/webhooks/reviewer-github` |
+| Merger | `agross-merger` | `https://hooks.hermes.therightstuff.de/p/merger/webhooks/merger-github` |
+
+Choose the [webhook subscriptions](#webhook-subscriptions) for each App.
+Each profile reads `/opt/data/profiles/<profile>/github-app.pem`. Developer and
+reviewer use `/opt/data/profiles/<profile>/workspace` for checkouts.
 
 Set a distinct webhook secret for each app. Add each app's client ID, webhook
 secret, and owner-to-installation-ID mapping under
-`vault_hermes_profile.developer.github` or `vault_hermes_profile.reviewer.github`
+`vault_hermes_profile.<profile>.github`
 in the Hermes host vault. Slugs are set in `host_vars/hermes/hermes-agent.yml`;
 client IDs, installation IDs, and webhook secrets are supplied through the
 vault. The reviewer also uses its own `vault_hermes_profile.reviewer.opencode_go.api_key`.
@@ -33,54 +35,115 @@ key. GitHub installation scope controls repository access.
 ## Repository permissions
 
 Set these under **Permissions & events → Repository permissions** for each
-GitHub App. Install both apps on each account or organization and grant access
-to the repositories they should handle. The developer and reviewer use
-separate installations and credentials.
+GitHub App. Each profile uses separate installations and credentials. Install
+only the Apps each repository needs. Installing the merger opts that repository
+into automatic merging of eligible Renovate PRs.
 
-| Repository permission | Developer | Reviewer | Purpose |
-| --- | --- | --- | --- |
-| Actions | Read-only | Read-only | Inspect GitHub Actions runs and logs. |
-| Checks | Read-only | Read-only | Inspect check runs and results. |
-| Commit statuses | Read-only | Read-only | Inspect commit status results. |
-| Contents | Read and write | Read-only | Clone and read code; the developer also pushes branches. |
-| Issues | Read and write | Read and write | Read issues and comments, manage issue/PR labels and reactions. The developer also assigns the PR to the issue author. |
-| Metadata | Read-only | Read-only | Repository metadata; GitHub grants this automatically. |
-| Pull requests | Read and write | Read and write | Read PRs and feedback; the developer creates and updates PRs, and the reviewer submits reviews. |
-| Workflows | Read and write **if needed** | No access | The developer needs this additional permission when work modifies files in `.github/workflows`. |
+| Repository permission | Developer | Reviewer | Merger | Purpose |
+| --- | --- | --- | --- | --- |
+| Actions | Read-only | Read-only | No access | The developer and reviewer inspect workflow runs and logs. |
+| Checks | Read-only | Read-only | Read-only | Inspect check runs and results. |
+| Commit statuses | Read-only | Read-only | Read-only | Inspect commit status results. |
+| Contents | Read and write | Read-only | Read and write | The developer pushes branches and the merger rebases and merges eligible PRs. |
+| Issues | Read and write | Read and write | Read and write | Manage labels, comments and reactions. The developer also assigns PRs to issue authors. |
+| Metadata | Read-only | Read-only | Read-only | GitHub grants repository metadata access automatically. |
+| Pull requests | Read and write | Read and write | Read and write | The developer updates PRs, the reviewer submits reviews and the merger checks reviews and discussion threads. |
+| Workflows | Read and write **if needed** | No access | Read and write **if needed** | Required when the developer pushes or the merger merges changes to `.github/workflows/`. |
 
-The reviewer does not need Contents write: it reads code and posts reviews,
-but does not push changes. Actions read is separate from Workflows write;
+The default reviewer needs only Contents read. Renovate reviews create missing
+labels on demand. Each published risk assessment replaces earlier risk labels
+with exactly one of `risk:low`, `risk:medium` or `risk:high`. Recovery restores
+that label and any `security-fix` and `breaking-change` labels from the review. Other reviews leave these labels alone.
+
+The reviewer never merges. Only a separate merger installation can opt in.
+
+### Merger App
+
+The merger sets `HERMES_HOME` to `/opt/data/profiles/merger` and checks the
+configured App slug with `hermes-github-app status --repo OWNER/REPO` before
+processing a delivery. Every REST and GraphQL request, including the rebase
+merge, must use `gh-app --repo OWNER/REPO -- api …`. If authentication or
+identity verification fails, stop without falling back to a personal token.
+
+1. Register `agross-merger` separately. Use the same webhook endpoint pattern
+   as the reviewer with route `merger-github` and a unique webhook secret.
+   Select only opted-in repositories. Enable rebase merging and grant the
+   [merger permissions](#repository-permissions) above. Grant no branch
+   protection bypass.
+2. Enable the [merger subscriptions](#webhook-subscriptions).
+3. In `vault_hermes_profile.merger.github` set `webhook.secret`, `app.client_id`,
+   `app.installation_ids` keyed by lowercase owner. Store the vault-encrypted
+   App key in `templates/hermes-agent/hermes/templates/app/profiles/merger/github-app.pem`.
+   The existing profile PEM rule installs it mode 0600 under `/opt/data/profiles/merger/github-app.pem`.
+   The route requires the secret, client ID and installation mapping.
+   Profiles share the app mount and UID. Other agent shells may read this key.
+   A separate profile provides no OS isolation.
+4. Check `hermes_profile.merger.renovate_ids` against numeric bot accounts.
+   Installation IDs identify the receiving App, not PR authors. Only same-repo
+   `renovate/` PRs to the default branch qualify. Every commit needs verified
+   attribution to the owner’s bot. Unverified commits require human review.
+5. The script rechecks the completed reviewer receipt, discussions and current CI
+   before a head-pinned native rebase. Low-risk security fixes qualify. Retain
+   any manual `needs-human` veto until a human removes it. Failed CI creates a
+   hold tied to its label event in the profile's `decisions/` directory.
+   Missing ownership evidence leaves the label in place.
+
+Inspect `/opt/data/profiles/merger/logs/decisions.log` in the container or
+`/data/hermes-agent/app/profiles/merger/logs/decisions.log` on the host.
+HTTP 200 can mean ignored or timed out. Redeliver a relevant event to retry.
+There is no scheduled sweep, agent session or repository decision file.
+To roll back, suspend the installation first or disable the route by clearing
+its installation mapping. Revoke the key when retiring the App. Keep merging
+disabled before reverting the review format.
+
+### Workflow permissions
+Actions read is separate from Workflows write;
 reading CI runs does not require permission to modify workflow files.
 
 ## Webhook subscriptions
 
-Enable each app's webhook using the URL and secret above, and subscribe to
-these events:
+In each GitHub App's **Permissions & events → Subscribe to events**, select
+only the rows with an action in that profile's column. GitHub sends the event
+and Hermes filters its actions. A dash means leave the subscription off.
 
-| App | Events | Repository permission needed for subscription |
-| --- | --- | --- |
-| Developer | Issues; Issue comment; Pull request; Pull request review | Issues read and Pull requests read, already covered by the write permissions above. |
-| Reviewer | Pull request | Pull requests read, already covered above. |
+| GitHub event | Developer | Reviewer | Merger |
+| --- | --- | --- | --- |
+| Issues (`issues`) | `labeled` with `ready-for-agent` | — | — |
+| Issue comment (`issue_comment`) | `created` by a human | — | — |
+| Pull request (`pull_request`) | `labeled` with `ready-for-agent` | `opened`, `reopened`, `ready_for_review`, `synchronize` | `unlabeled` for `in-review` or `needs-human` |
+| Pull request review (`pull_request_review`) | `submitted` | — | `submitted`, `dismissed` |
+| Pull request review thread (`pull_request_review_thread`) | — | — | `resolved` |
+| Check run (`check_run`) | — | — | `completed` |
+| Check suite (`check_suite`) | — | — | `completed` |
+| Status (`status`) | — | — | All commit status updates, including pending |
 
-The developer route handles `labeled` actions for issues and PRs, new human
-comments on issues and designated open PRs, and `submitted` pull request reviews.
-For a comment, the developer re-fetches the issue or PR and the triggering
-comment, checks `ready-for-agent` is still present, and verifies the commenter
-has current repository write or admin access. The developer acknowledges
-accepted PR conversation requests on the triggering comment.
-The reviewer route handles `opened`, `reopened`, `ready_for_review`, and
-`synchronize` pull request actions. Each route also filters on its configured
-installation IDs.
+### What triggers work
 
-Both routes also accept `installation.created` and
-`installation_repositories.added`. GitHub delivers these events to Apps
-automatically; they do not need an additional event subscription. The route's
-`github_webhook.py` entrypoint runs before agent dispatch. Its ordered
-`HANDLERS` list dispatches events to scripts. A handler returns `None` when the
-event does not apply, allowing the next handler to inspect it. The first
-handler returning a payload determines the result: `__hermes_ignore__: true`
-stops processing, while a normal payload continues to the route's skill.
-If no handler applies, the original payload continues to the skill.
+- **Developer** skips issues labeled `interactive-agent`. Issue comments include
+  PR conversation comments. For PR comments the script requires an open PR
+  with `ready-for-agent`. The developer re-fetches the item and comment, checks
+  designation and verifies current write or admin access before acting. The
+  script ignores clean and hold assessments from bots on matching Renovate
+  heads. A submitted review alone grants no repair authority.
+- **Reviewer** fetches the PR and selects release review for `renovate/` heads
+  and code review otherwise. Pushing a new head triggers `synchronize`.
+  A repeated delivery for the same assessed comparison resumes finalization
+  without publishing another review.
+- **Merger** runs a script without an agent session. A submitted review can
+  arrive before the reviewer finishes. Removing `in-review` triggers another
+  check after finalization. Removing `needs-human`, dismissing a review or
+  resolving a thread also triggers a fresh decision. CI events select open PRs
+  whose current head matches the event SHA. Every decision rechecks GitHub
+  state. No event alone authorizes a merge.
+
+### Automatic installation events
+
+GitHub automatically delivers `installation.created` and
+`installation_repositories.added`. No subscription checkbox is needed.
+Only developer and reviewer admit these actions. Their `github_webhook.py`
+entrypoint runs ordered `HANDLERS` before agent dispatch. `None` passes the
+payload to the next handler. `__hermes_ignore__: true` ends processing.
+Unhandled payloads continue to the route's skill.
 
 The label handler, `github_app_labels.py`, handles installation events using
 that profile's App credentials. It ensures these labels exist with the
@@ -99,8 +162,7 @@ Initial installations provision the payload's repositories; installations with
 access to all repositories enumerate the installation's repositories with
 pagination. Later additions provision only `repositories_added`. Removal and
 deletion events are ignored. Provisioning is repeatable, leaves unrelated
-labels alone, and ends without starting an agent session. Existing issue and
-review events pass through the script unchanged.
+labels alone, and ends without starting an agent session.
 
 To add another script handler, deploy its module in each relevant profile's
 `scripts/` directory and register it in `github_webhook.py`. Extend the route's

@@ -182,6 +182,8 @@ def api(state, endpoint, method, data):
     if not endpoint.startswith(prefix):
         raise ValueError("Unsupported fixture endpoint " + endpoint)
     path = endpoint[len(prefix):]
+    if path == 'labels' and method == 'GET':
+        return [{'name': name} for name in ('security-fix', 'breaking-change', 'risk:low', 'risk:medium', 'risk:high')]
     if path == "pulls/42":
         record(state, "read_pr")
         return pr(state)
@@ -217,6 +219,17 @@ def api(state, endpoint, method, data):
     if path.startswith("pulls/42/reviews/"):
         record(state, "read_reviews")
         return next(item for item in state["reviews"] if str(item["id"]) == path.split("/")[-1])
+    if path.startswith('issues/42/labels') and method in ('POST', 'DELETE'):
+        from urllib.parse import unquote
+        labels = set(state['labels'])
+        if method == 'POST':
+            labels.update(data['labels'])
+        else:
+            labels.remove(unquote(path.split('/')[-1]))
+        record(state, 'labels', number=42, before=state['labels'], after=sorted(labels))
+        state['labels'] = sorted(labels)
+        save(state)
+        return [{'name': name} for name in labels]
     if path in {"issues/42/labels", "issues/7/labels"} and method == "GET":
         number = int(path.split("/")[1])
         key = "labels" if number == 42 else "issue_labels"

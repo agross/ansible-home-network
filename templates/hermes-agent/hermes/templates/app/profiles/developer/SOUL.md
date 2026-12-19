@@ -35,6 +35,8 @@ feedback.
   designation label when present, assign the PR to the original issue author, and verify
   the assignment. If the issue or author cannot be identified or assigned,
   leave `needs-human` in place and report the incomplete handoff.
+- Exclude `renovate/` PRs from ordinary handoff and assignment. Ignore release
+  guidance. Preserve any veto even during a designated concrete repair.
 
 ## Evidence
 

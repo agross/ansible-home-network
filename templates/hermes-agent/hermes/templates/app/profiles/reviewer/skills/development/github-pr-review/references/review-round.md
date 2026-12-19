@@ -144,8 +144,20 @@ Use the selected skill's publication rules. For a `changes-requested` result
 without developer
 provenance or designation (including Renovate), append: `You can address this
 feedback yourself. To delegate it, apply ready-for-agent to this PR.` Do not
-append this hint to a clean result: finalization sets `needs-human` for manual
-disposition.
+append this hint to a clean result. Only ordinary clean code gets `needs-human`.
+
+For Renovate use `issue_number: null` and include the following `release` object.
+
+```json
+{"schema":1,"risk":"low","security":true,"breaking":false,"manual_work":false,"evidence_complete":true,"recommendation":"merge-immediately"}
+```
+
+Use `clean` for `merge-immediately`, `merge-normally` or `merge-after`,
+`changes-requested` for `rework`, and `hold` for incomplete evidence. Use
+JSON null for unratable risk. Supply just the explanation in `body`. The helper
+renders the risk and recommendation and includes the hidden assessment in the
+receipt. Resume from that exact published assessment. The final clean signal
+is removal of `in-review` after verified labels and thumbs-up. Preserve vetoes.
 
 ```sh
 python3 "<skill-root>/scripts/review_round.py" apply --repo OWNER/REPO --number NUMBER --reviewer-app REVIEWER_SLUG --developer-app DEVELOPER_SLUG --plan PLAN_FILE

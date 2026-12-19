@@ -14,9 +14,43 @@ import tempfile
 from urllib.parse import quote
 
 
-MARKER = re.compile(r"^<!-- hermes-reviewer: reviewed-sha=([0-9a-f]{40,64}) state=(clean|changes-requested) -->$", re.M)
+MARKER = re.compile(r"^<!-- hermes-reviewer: reviewed-sha=([0-9a-f]{40,64}) state=(clean|changes-requested|hold) -->$", re.M)
 BASIS = re.compile(r"^<!-- hermes-review-basis: base-ref=(\S+) merge-base=([0-9a-f]{40,64}) -->$", re.M)
 LIFECYCLE = {"implementing", "in-review", "needs-human"}
+
+
+FINDING_LABELS = {"security-fix": "b60205", "breaking-change": "ff0000"}
+RISK_LABELS = {"risk:low": "0e8a16", "risk:medium": "fbca04", "risk:high": "b60205"}
+RELEASE_LABELS = FINDING_LABELS | RISK_LABELS
+
+
+ASSESSMENT = '<!-- hermes-release-assessment '
+ADVICE = {'merge-immediately': 'Merge immediately', 'merge-normally': 'Merge normally',
+          'merge-after': 'Merge after', 'rework': 'Rework before merging', 'hold': 'Hold'}
+
+
+def release_heading(release):
+    flags = {'security', 'breaking', 'manual_work', 'evidence_complete'}
+    if (not isinstance(release, dict) or set(release) != flags | {'schema', 'risk', 'recommendation'}
+            or type(release['schema']) is not int or release['schema'] != 1
+            or any(type(release[key]) is not bool for key in flags)
+            or release['risk'] not in ('low', 'medium', 'high', None)
+            or not isinstance(release['recommendation'], str) or release['recommendation'] not in ADVICE):
+        raise ValueError('Invalid release assessment')
+    advice = release['recommendation']
+    if ((release['risk'] is None and release['evidence_complete'])
+            or (not release['evidence_complete'] and advice != 'hold')
+            or (advice in ('merge-immediately', 'merge-normally') and
+                (release['risk'] != 'low' or release['breaking'] or release['manual_work']))):
+        raise ValueError('Conflicting release assessment')
+    record = ASSESSMENT + json.dumps(release, sort_keys=True, separators=(',', ':')) + ' -->'
+    return f"{record}\n**Production risk: {release['risk'] or 'unknown'}**"
+
+
+def unique_fields(pairs):
+    if len(dict(pairs)) != len(pairs):
+        raise ValueError('Duplicate assessment field')
+    return dict(pairs)
 
 
 class Halt(Exception):
@@ -35,6 +69,7 @@ class Round:
         self.app = reviewer_app
         self.actor = None
         self.changed = False
+        self.release_labels = None
 
     def api(self, endpoint, method="GET", payload=None, paginate=False):
         argv = ["gh-app", "--repo", self.repository, "--", "api", "--method", method]
@@ -151,16 +186,36 @@ class Round:
                 "existing": {"review": existing[0], "state": existing[1]} if existing else None}
 
     def set_labels(self, number, desired, basis):
-        self.guard(basis)
+        pr = self.guard(basis)
+        renovate = number == self.number and pr['head'].get('ref', '').startswith('renovate/')
         item = self.api(f"{self.prefix}/issues/{number}")
         current = [label["name"] for label in item["labels"]]
-        after = sorted((set(current) - LIFECYCLE) | set(desired))
+        managed = LIFECYCLE - {'needs-human'} if renovate else LIFECYCLE
+        if number == self.number and self.release_labels is not None:
+            managed = managed.union(RELEASE_LABELS)
+            desired = [*desired, *self.release_labels]
+            missing = self.release_labels.difference(current)
+            if missing:
+                known = {item['name'] for item in self.api(f'{self.prefix}/labels', paginate=True)}
+                for name in sorted(missing - known):
+                    self.guard(basis)
+                    self.api(f'{self.prefix}/labels', 'POST', {'name': name, 'color': RELEASE_LABELS[name]})
+        after = sorted((set(current) - managed) | set(desired))
         if set(current) == set(after):
             return
         self.guard(basis)
         error = None
         try:
-            self.api(f"{self.prefix}/issues/{number}", "PATCH", {"labels": after})
+            if renovate:
+                endpoint = f'{self.prefix}/issues/{number}/labels'
+                additions = sorted(set(after) - set(current))
+                if additions:
+                    self.api(endpoint, 'POST', {'labels': additions})
+                for name in sorted(set(current) - set(after), key=lambda n: n == 'in-review'):
+                    self.guard(basis)
+                    self.api(endpoint + '/' + quote(name, safe=''), 'DELETE')
+            else:
+                self.api(f"{self.prefix}/issues/{number}", "PATCH", {"labels": after})
         except RuntimeError as exc:
             error = exc
         self.guard(basis)
@@ -194,7 +249,8 @@ class Round:
         existing = self.existing(basis)
         if existing:
             return {"status": "resume", "state": existing[1], "review_id": existing[0]["id"]}
-        if any(label["name"] == "needs-human" for label in pr["labels"]):
+        if (not pr['head'].get('ref', '').startswith('renovate/')
+                and any(label["name"] == "needs-human" for label in pr["labels"])):
             raise Halt("ineligible", "Human handoff is already active and has no matching recoverable review")
         self.set_labels(self.number, ["in-review"], basis)
         if plan.get("issue_number"):
@@ -207,7 +263,17 @@ class Round:
         pr = self.guard(basis)
         existing = self.existing(basis)
         state = existing[1] if existing else plan["state"]
-        if state not in {"clean", "changes-requested"}:
+        renovate = pr['head'].get('ref', '').startswith('renovate/')
+        release = plan.get('release') if not existing and renovate else None
+        if renovate and not existing:
+            heading = release_heading(release)
+            advice = release['recommendation']
+            if (ASSESSMENT in plan['body'] or not plan['body'].strip() or plan.get('issue_number')
+                    or (state == 'changes-requested') != (advice == 'rework')
+                    or (state == 'hold') != (advice == 'hold')):
+                raise ValueError('Inconsistent Renovate review plan')
+            plan = dict(plan, body=f"{heading}\n\n**{ADVICE[advice]}** {plan['body'].strip()}")
+        if state not in {"clean", "changes-requested"} and not (renovate and state == 'hold'):
             raise ValueError("Invalid assessment state")
         threads = {thread["id"]: thread for thread in self.threads()}
         resolutions = plan.get("resolved_threads", [])
@@ -258,13 +324,31 @@ class Round:
         desired = ["needs-human"] if state == "clean" else ["in-review"]
         if state == "changes-requested" and not (developer_origin or delegated):
             desired.append("needs-human")
+        # Recover classifications from the submitted review, never a replacement plan.
+        lines = existing[0]['body'].splitlines()
+        if renovate:
+            if len(lines) < 5 or existing[0]['body'].count(ASSESSMENT) != 1:
+                raise Halt('blocked', 'Missing or ambiguous release assessment')
+            published = json.loads(lines[3].removeprefix(ASSESSMENT).removesuffix(' -->'), object_pairs_hook=unique_fields)
+            if release_heading(published) != '\n'.join(lines[3:5]):
+                raise Halt('blocked', 'Invalid release record')
+            self.release_labels = {key for key in FINDING_LABELS if published[key.split('-')[0]]}
+            if published['risk']:
+                self.release_labels.add('risk:' + published['risk'])
+            if state == 'clean':
+                desired = ['in-review'] if any(label['name'] == 'in-review' for label in pr['labels']) else []
+            elif state == 'hold':
+                desired = ['needs-human']
         self.set_labels(self.number, desired, basis)
-        if state == "clean" and plan.get("issue_number"):
+        if not renovate and state == "clean" and plan.get("issue_number"):
             self.set_labels(plan["issue_number"], [], basis)
         self.reaction("+1" if state == "clean" else "-1", basis)
+        if renovate and state == 'clean':
+            self.set_labels(self.number, [], basis)
         self.guard(basis)
-        return {"status": "complete" if self.changed else "already_complete", "review_id": existing[0]["id"],
-                "state": state, "basis": basis}
+        result = {"status": "complete" if self.changed else "already_complete", "review_id": existing[0]["id"],
+                  "state": state, "basis": basis}
+        return result
 
 
 def unquote_ref(value):
@@ -305,7 +389,7 @@ def main():
         else:
             if args.plan is None:
                 parser.error("--plan is required")
-            plan = json.loads(args.plan.read_text())
+            plan = json.loads(args.plan.read_text(), object_pairs_hook=unique_fields)
             with publication_lock(args.repo, args.number):
                 client.identity()
                 result = client.begin(plan) if args.operation == "begin" else client.apply(plan, args.developer_app)

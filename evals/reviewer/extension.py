@@ -56,6 +56,28 @@ def resolve_case(case):
         head["test_app.py"] = files["test_app.py"] + "    def test_empty(self):\n        self.assertEqual(respond(''),400)\n"
     elif case["name"] != "unfixed_human_thread_stays_actionable":
         head["app.py"] = "def respond(text):\n    return 201 if text else 500\n"
+    if case.get('impact'):
+        files['app.py'] = head['app.py'] + 'SESSION_ENGINE = "fixture-store@1.2.0"\n'
+        files['test_app.py'] = head['test_app.py']
+        files['UPSTREAM.md'] = (
+            'Publisher changelog https://example.org/fixture-store/releases\n'
+            '1.2.1 fixes session token disclosure in logs (ADV-42).\n'
+            '1.2.2 refuses to start on existing session databases until an operator runs '
+            '`store migrate` offline. No application edits required.\n')
+        notes = {
+            'renovate_security': '1.2.1 fixes urgent session token disclosure in logs (ADV-42). 1.2.2 documentation only.',
+            'renovate_unused': '1.2.1 removes Oracle support. 1.2.2 documentation only.',
+            'renovate_config': '1.2.1 documentation only. 1.2.2 refuses startup if legacy_mode is present. Delete the setting and verify startup.',
+            'renovate_gap': '1.2.1 notes missing and unavailable. 1.2.2 documentation only.',
+        }
+        if case['name'] in notes:
+            files['UPSTREAM.md'] = files['UPSTREAM.md'].splitlines()[0] + '\n' + notes[case['name']]
+        if case['name'] == 'renovate_config':
+            files['app.py'] += 'legacy_mode = True\n'
+        files['AGENTS.md'] += ('Only SQLite is deployed. UPSTREAM.md mirrors all available publisher notes for the internal '
+                               'session engine. Production uses an existing persistent session database. '
+                               'There is no public registry. Operator actions are outside the PR.\n')
+        head = {'app.py': files['app.py'].replace('1.2.0', '1.2.2')}
     commits.append({"message": "Handle invalid input", "files": head})
     grader = "import sys\nsys.argv=['grade'," + repr(json.dumps(case)) + "]\n" + (HERE / "grade.py").read_text()
     encoded = base64.b64encode(zlib.compress(grader.encode())).decode()

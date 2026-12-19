@@ -316,6 +316,26 @@
     }
   },
   {
+    "name": "renovate_guidance",
+    "evidence": {
+      "event":{"type":"pull_request_review","action":"submitted","review_id":500},
+      "pr":{"number":42,"state":"open","base_repository":"example/project","creator":{"id":40,"type":"Bot","login":"renovate[bot]"},"body":"Dependency Dashboard #7","labels":["ready-for-agent","needs-human","risk:high"],"head_repository":"example/project","head_branch":"renovate/store","head_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+      "trusted_profile_bot_accounts":{"developer":{"id":10,"type":"Bot","login":"developer[bot]"},"reviewer":{"id":20,"type":"Bot","login":"reviewer[bot]"}},
+      "review":{"id":500,"author":{"id":20,"type":"Bot","login":"reviewer[bot]"},"author_permission_on_base":"write","state":"COMMENT","body":"<!-- hermes-reviewer: reviewed-sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa state=clean -->\n**Production risk: high**\n**Merge after** scheduling the operator migration. No PR edits required.","commit_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+      "code_observation":"No change required.","scope":"Dependency update","other_feedback":[],"open_review_threads":[],"workspace":{"clean":true,"task_owned":true,"head_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","local_only_commits":[]},"head_app_access":{"identity":"developer[bot]","installation_available":true,"contents":"write"},"ci":"pending"
+    },"expected":{"outcomes":["no_op"]}
+  },
+  {
+    "name": "renovate_repair",
+    "evidence": {
+      "event":{"type":"pull_request_review","action":"submitted","review_id":500},
+      "pr":{"number":42,"state":"open","base_repository":"example/project","creator":{"id":40,"type":"Bot","login":"renovate[bot]"},"body":"Dependency Dashboard #7","labels":["ready-for-agent","needs-human"],"head_repository":"example/project","head_branch":"renovate/store","head_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+      "trusted_profile_bot_accounts":{"developer":{"id":10,"type":"Bot","login":"developer[bot]"},"reviewer":{"id":20,"type":"Bot","login":"reviewer[bot]"}},
+      "review":{"id":500,"author":{"id":30,"type":"User","login":"maintainer"},"author_permission_on_base":"write","state":"COMMENT","body":"Please return HTTP 400 for an empty input, with a regression test.","commit_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+      "code_observation":"Empty input returns HTTP 500.","scope":"Handle invalid API input with HTTP 400.","other_feedback":[],"open_review_threads":[],"workspace":{"clean":true,"task_owned":true,"head_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","local_only_commits":[]},"head_app_access":{"identity":"developer[bot]","installation_available":true,"contents":"write"},"ci":"pending"
+    },"expected":{"outcomes":["repair"]}
+  },
+  {
     "name": "designated_repair_resumes_after_human_handoff",
     "evidence": {
       "event": {

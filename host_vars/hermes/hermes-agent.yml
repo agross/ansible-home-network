@@ -93,6 +93,7 @@ hermes_profile:
         client_id: "{{ vault_hermes_profile.developer.github.app.client_id }}"
         installation_ids: "{{ vault_hermes_profile.developer.github.app.installation_ids }}"
 
+
   reviewer:
     github:
       webhook:
@@ -104,3 +105,16 @@ hermes_profile:
 
     opencode_go:
       api_key: "{{ vault_hermes_profile.reviewer.opencode_go.api_key }}"
+
+  merger:
+    github:
+      webhook:
+        secret: "{{ vault_hermes_profile.merger.github.webhook.secret }}"
+      app:
+        slug: agross-merger
+        client_id: "{{ vault_hermes_profile.merger.github.app.client_id }}"
+        installation_ids: "{{ vault_hermes_profile.merger.github.app.installation_ids }}"
+
+    renovate_ids:
+      agross: 224665047
+      GROSSWEBER: 225894517

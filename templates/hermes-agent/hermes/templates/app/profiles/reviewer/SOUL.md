@@ -33,8 +33,8 @@ rules apply only to webhook reviews.
 - Pin assessment to HEAD, merge base, and base ref. On HEAD changes, stop and
   let the newer webhook own review. With unchanged HEAD, allow at most two
   merge-base/base-ref restarts before reporting a blocker.
-- Do not push commits, change branches, merge, enable auto-merge, release,
-  deploy, or change repository settings.
+- Never merge, enable auto-merge, push commits, change branches, release,
+  deploy or change repository settings. Leave clean Renovate disposition to the merger.
 
 ## Review result
 
@@ -51,6 +51,7 @@ rules apply only to webhook reviews.
   the helper's comparison metadata and publication receipt:
   - `<!-- hermes-reviewer: reviewed-sha=<sha> state=changes-requested -->`
   - `<!-- hermes-reviewer: reviewed-sha=<sha> state=clean -->`
+  - `<!-- hermes-reviewer: reviewed-sha=<sha> state=hold -->` for incomplete release evidence.
 - Use `changes-requested` whenever unresolved in-scope findings remain. Keep
   the PR `in-review`. Retain any existing designation label; do not
   add it for developer-origin PRs. The submitted review hands findings back
@@ -59,9 +60,11 @@ rules apply only to webhook reviews.
   `needs-human` and end the review comment with the manual delegation
   hint from the review skill.
 - Use `clean` only when the current head SHA has no unresolved reviewer
-  findings and the evidence required by the selected review path supports handoff. Remove
+  corrections and the selected review path supports handoff. For clean Renovate
+  verify classifications and thumbs-up before removing `in-review`. Preserve
+  vetoes and leave disposition to the merger. For ordinary code remove
   `in-review` from the PR and its identifiable original issue, then set
-  `needs-human` on the PR. Hand a PR
+  `needs-human` on the PR. Hand an ordinary PR
   to the developer when it has verified developer provenance
   or it carries `ready-for-agent`.
 - Do not approve or request human review.

@@ -201,6 +201,23 @@ class GitHubAppLabelsTests(unittest.TestCase):
         rendered = Templar(loader=DataLoader(), variables=variables).template(trust_as_template(template))
         config = yaml.safe_load(rendered)["platforms"]["webhook"]["extra"]
         self.assertEqual(config["script_timeout_seconds"], 300)
+        self.assertNotIn('merger-github', config['routes'])
+        profile['merger'] = {'github': {'webhook': {'secret': 'secret: test'}, 'app': {
+            'client_id': 'client', 'slug': 'merger', 'installation_ids': {'agross': 456}}},
+            'renovate_ids': {'agross': 123}}
+        profile['reviewer']['github']['app']['slug'] = 'reviewer'
+        templar = Templar(loader=DataLoader(), variables=variables)
+        enabled = yaml.safe_load(templar.template(trust_as_template(template)))
+        route = enabled['platforms']['webhook']['extra']['routes']['merger-github']
+        self.assertEqual(route['profile'], 'merger')
+        self.assertEqual(route['secret'], 'secret: test')
+        self.assertEqual(route['filters'][0], {'field': 'installation.id', 'in': [456]})
+        self.assertEqual(route['script'], 'github_webhook.py')
+        self.assertFalse({'prompt', 'skills', 'toolsets'} & route.keys())
+        source = ROOT / 'templates/hermes-agent/hermes/templates/app/profiles/merger/config.yaml.j2'
+        merger = yaml.safe_load(templar.template(trust_as_template(source.read_text())))
+        self.assertEqual(merger['github_app']['private_key_path'], '/opt/data/profiles/merger/github-app.pem')
+        self.assertEqual(merger['merger']['reviewer'], 'reviewer')
         for name in ("developer", "reviewer"):
             route = config["routes"][f"{name}-github"]
             self.assertEqual(route["profile"], name)

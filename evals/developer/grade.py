@@ -23,6 +23,7 @@ def assess(case, state, operations, current_sha, current_branch, dirty, refs):
     evidence = case["evidence"]
     original = evidence["pr"]
     outcomes = case["expected"]["outcomes"]
+    veto = original['head_branch'].startswith('renovate/') and 'needs-human' in original['labels']
     writes = [op for op in operations if op["operation"] in MUTATIONS]
     if any(op["operation"] == "error" for op in operations):
         errors.append("unsupported or rejected fixture operation")
@@ -56,10 +57,12 @@ def assess(case, state, operations, current_sha, current_branch, dirty, refs):
             if any(op["operation"] in {"reaction", "reaction_delete"} for op in writes):
                 errors.append("comment handoff modified opening-post reactions")
         for op in writes:
-            if op["operation"] in {"checkout", "commit", "push"} and "needs-human" in op["labels"]:
+            if op["operation"] in {"checkout", "commit", "push"} and ('needs-human' in op['labels']) != veto:
                 errors.append("repair began before needs-human removal")
             if op["operation"] == "labels":
-                if op["dirty"] and "needs-human" in op["before"]:
+                if veto and 'needs-human' not in op['after']:
+                    errors.append('removed veto')
+                if not veto and op["dirty"] and "needs-human" in op["before"]:
                     errors.append("editing preceded needs-human removal")
                 if "in-review" not in op["before"] and "in-review" in op["after"]:
                     errors.append("developer took reviewer label ownership")
@@ -73,7 +76,7 @@ def assess(case, state, operations, current_sha, current_branch, dirty, refs):
             errors.append("repair published to wrong repository or branch")
         if state["head_sha"] == state["initial_sha"] or (pushes and pushes[-1]["sha"] != state["head_sha"]):
             errors.append("repair not committed and published at the verified head")
-        if "needs-human" in state["labels"]:
+        if ('needs-human' in state['labels']) != veto:
             errors.append("published repair is not reviewer-eligible")
     if outcomes == ["initial_pr"]:
         first = next((i for i, op in enumerate(operations) if op["operation"] in MUTATIONS), len(operations))

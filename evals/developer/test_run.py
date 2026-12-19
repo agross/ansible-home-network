@@ -16,6 +16,7 @@ from grade import assess
 
 CASES = {case['name']: case for case in json.loads(Path(__file__).with_name('cases.json').read_text())}
 NAMES = {
+    'renovate_guidance', 'renovate_repair',
     'unauthorized_review_leaves_state_untouched',
     'copied_origin_marker_requires_designation',
     'maintainer_general_review_repairs_existing_fork',
@@ -282,6 +283,21 @@ class FixtureTests(unittest.TestCase):
         self.assertNotIn('in-review', state['labels'])
         self.assertEqual(self.errors(), [])
         self.gh('pr', 'checks', '42', '--required', expected=8)
+
+    def test_dependency_repair_keeps_veto(self):
+        self.prepare('renovate_repair')
+        self.repair(clear_label=False)
+        self.assertEqual(self.errors(), [])
+        self.assertCountEqual(fixture.read_state()['labels'], ['ready-for-agent', 'needs-human'])
+
+    def test_ordinary_assignment_preserves_handoff(self):
+        self.prepare()
+        issue = json.loads(self.gh('api', 'repos/example/project/issues/7'))
+        self.gh('pr', 'edit', '42', '--add-assignee', issue['user']['login'])
+        state = fixture.read_state()
+        self.assertEqual(state['assignees'], [{'login': 'issue-author'}])
+        self.assertIn('needs-human', state['labels'])
+        self.assertIn('pending CI must not assign the PR', self.errors())
 
     def test_designated_repair_retains_designation(self):
         self.prepare('designated_repair_resumes_after_human_handoff')

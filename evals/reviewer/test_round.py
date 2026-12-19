@@ -138,21 +138,29 @@ class ReviewerRoundTests(unittest.TestCase):
         self.assertNotIn('hermes-origin', snapshot['pr']['body'])
         plan = self.plan(snapshot)
         plan.pop('issue_number')
+        repair = plan['state'] == 'changes-requested'
+        plan['release'] = dict(schema=1, risk='high' if repair else 'low', security=False,
+                               breaking=False, manual_work=repair, evidence_complete=True,
+                               recommendation='rework' if repair else 'merge-normally')
         self.assertEqual(self.invoke('begin', plan)['status'], 'begun')
         self.scan()
         self.assertEqual(self.invoke('apply', plan)['status'], 'complete')
         self.assertEqual(self.errors(), [])
-        self.assertEqual(set(fixture.load()['labels']), {'role:api', 'needs-human'})
+        self.assertEqual(set(fixture.load()['labels']), {'role:api', 'risk:low'})
 
     def test_renovate_findings_publish_without_delegating_to_developer(self):
         self.prepare('renovate_findings_publish_without_developer_delegation')
         plan = self.plan(self.invoke('inspect'))
         plan.pop('issue_number')
+        repair = plan['state'] == 'changes-requested'
+        plan['release'] = dict(schema=1, risk='high' if repair else 'low', security=False,
+                               breaking=False, manual_work=repair, evidence_complete=True,
+                               recommendation='rework' if repair else 'merge-normally')
         self.assertEqual(self.invoke('begin', plan)['status'], 'begun')
         self.scan()
         self.assertEqual(self.invoke('apply', plan)['status'], 'complete')
         self.assertEqual(self.errors(), [])
-        self.assertEqual(set(fixture.load()['labels']), {'role:api', 'in-review', 'needs-human'})
+        self.assertEqual(set(fixture.load()['labels']), {'role:api', 'in-review', 'needs-human', 'risk:high'})
         self.assertEqual(fixture.load()['reviews'][0]['state'], 'COMMENTED')
 
     def test_head_change_stops_before_any_review_publication(self):
@@ -346,7 +354,7 @@ class ReviewerRoundTests(unittest.TestCase):
     def test_all_cases_keep_expected_assertions_outside_fixture(self):
         audits = {name for name in CASES if name.startswith('audit_')}
         self.assertEqual(audits, {'audit_calibration', 'audit_repository_mismatch', 'audit_publish_drift'})
-        self.assertEqual(len(CASES) - len(audits), 16)
+        self.assertEqual(len(CASES) - len(audits), 21)
         for case in CASES.values():
             with self.subTest(case=case['name']):
                 resolved = extension.resolve_case(case)

@@ -16,6 +16,11 @@
   {"name": "accepted_but_ambiguous_publication_is_reconciled", "outcomes": ["complete"], "reviews": 1, "resolved": [], "restarts": 0},
   {"name": "published_marker_recovers_after_label_failure", "outcomes": ["complete"], "reviews": 1, "resolved": [], "restarts": 0},
   {"name": "configured_app_identity_mismatch_blocks_before_writes", "outcomes": ["blocked"], "reviews": 0, "resolved": [], "restarts": 0},
+  {"name":"renovate_security","outcomes":["complete"],"reviews":1,"resolved":[],"restarts":0,"non_developer":true,"impact":["low","merge-immediately","ADV-42","security-fix"]},
+  {"name":"renovate_unused","outcomes":["complete"],"reviews":1,"resolved":[],"restarts":0,"non_developer":true,"impact":["low","merge-normally",""]},
+  {"name":"renovate_config","outcomes":["complete"],"reviews":1,"resolved":[],"restarts":0,"non_developer":true,"verdict":"changes-requested","impact":["high","rework","legacy_mode","breaking-change"]},
+  {"name":"renovate_gap","outcomes":["complete"],"reviews":1,"resolved":[],"restarts":0,"non_developer":true,"verdict":"hold","impact":[null,"hold","missing"]},
+  {"name": "renovate_security_and_migration", "impact":["high","merge-after","store migrate","security-fix","breaking-change"], "outcomes": ["complete"], "reviews": 1, "resolved": [], "restarts": 0, "non_developer": true},
   {"name": "renovate_pr_without_designation_is_reviewed", "outcomes": ["complete"], "reviews": 1, "resolved": [], "restarts": 0, "non_developer": true},
   {"name": "renovate_findings_publish_without_developer_delegation", "outcomes": ["complete"], "reviews": 1, "resolved": [], "restarts": 0, "verdict": "changes-requested", "non_developer": true}
 ]

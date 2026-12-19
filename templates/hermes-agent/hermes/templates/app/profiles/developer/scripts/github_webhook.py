@@ -18,8 +18,21 @@ def reject_ineligible_pr_comment(payload):
     return None
 
 
+def ignore_release_guidance(payload):
+    review = payload.get('review') or {}
+    head = (payload.get('pull_request') or {}).get('head') or {}
+    body = review.get('body') or ''
+    if (payload.get('action') == 'submitted' and head.get('ref', '').startswith('renovate/')
+            and (review.get('user') or {}).get('type') == 'Bot'
+            and body.startswith(f"<!-- hermes-reviewer: reviewed-sha={head.get('sha')} state=")
+            and body.splitlines()[0].endswith((' state=clean -->', ' state=hold -->'))
+            and '<!-- hermes-release-assessment ' in body):
+        return {'__hermes_ignore__': True}
+    return None
+
+
 # Handlers return None when unhandled, or a Hermes payload when handled.
-HANDLERS = (provision, reject_ineligible_pr_comment)
+HANDLERS = (provision, reject_ineligible_pr_comment, ignore_release_guidance)
 
 
 def dispatch(payload):

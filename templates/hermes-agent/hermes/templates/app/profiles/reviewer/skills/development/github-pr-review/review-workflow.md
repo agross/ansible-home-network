@@ -28,7 +28,8 @@ Apply its provenance check before linked-issue mutations or developer delegation
    A marker alone is not proof that labels, thread closures, and reactions finished.
    A complete existing round is a no-op. Report missing legacy comparison evidence
    rather than guessing its basis or publishing a duplicate.
-4. For a new round, require an open, non-draft PR without `needs-human`.
+4. Require an open, non-draft PR. Skip new ordinary rounds with `needs-human`.
+   Review new Renovate revisions even with a veto and preserve the label.
    Establish developer provenance under the access rules. Set `issue_number`
    according to the selected skill before starting the round.
 5. Run helper `begin` with the retained basis and verified issue number (or the
@@ -204,7 +205,9 @@ Apply its provenance check before linked-issue mutations or developer delegation
 4. Finalization remains reviewer-owned. For requested changes, retain `in-review`
    and any designation; PRs without developer provenance or designation also receive `needs-human`.
    For clean results, remove `in-review` from the PR and its verified original
-   issue and set `needs-human` on the PR. The developer owns assignment afterward.
+   issue and set `needs-human` only on ordinary code PRs. The developer owns
+   ordinary assignment. For clean Renovate, verify labels and thumbs-up first,
+   then remove `in-review` without adding `needs-human`.
    Preserve every unrelated label. The helper verifies the complete desired
    label sets before posting the outcome reaction.
 5. A completed current-basis round has exactly one reviewer-owned outcome reaction:
@@ -229,5 +232,7 @@ basis, review ID when available, checks, thread evidence, completed effects,
 remaining operations, and consumed restart count. CI clearance and developer
 assignment remain separate from this review result.
 
-Keep existing source, branches, merge/release/deployment state, and repository
-settings unchanged. Submit only `COMMENT` reviews; request no human review.
+Keep source, branches, release/deployment state and repository settings unchanged.
+Never merge. Submit only `COMMENT` reviews and request no human review.
+For Renovate use the release skill's plan, including `hold` for missing evidence.
+Clean dependency reviews preserve existing vetoes and add no human handoff.
