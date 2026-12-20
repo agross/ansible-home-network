@@ -76,6 +76,17 @@ The merger SHALL run without an LLM or periodic reconciliation. It SHALL re-eval
 - **WHEN** permissions or repository policy prevent a permitted merge
 - **THEN** request human attention and explain a previously unreported blocker once where write access permits
 
-#### Scenario: Lost or transient delivery
-- **WHEN** an API request fails transiently or the webhook is missed
-- **THEN** leave outstanding work for the next relevant event or manual inspection without a scheduled retry or permanent veto
+### Requirement: Acknowledge before evaluating
+The receiver SHALL durably save only the installation, repository and PR number or CI SHA before allowing Hermes to trigger a local script-only cron job asynchronously. Admission SHALL make no GitHub calls. Invalid events and failed writes SHALL stop dispatch.
+
+#### Scenario: Slow GitHub
+- **WHEN** a signed review or CI delivery arrives
+- **THEN** Hermes can return 202 before the worker contacts GitHub, without starting an agent
+
+#### Scenario: Interrupted or overlapping workers
+- **WHEN** a trigger is lost, overlaps another run or stops before recording completion
+- **THEN** a periodic run recovers pending events, checks current installation and PR state and avoids duplicate effects without scanning repositories
+
+#### Scenario: Transient API failures
+- **WHEN** a worker encounters a transient error
+- **THEN** retry the saved event on a later run up to three total attempts, log exhaustion and allow manual redelivery

@@ -210,6 +210,14 @@ class GitHubAppLabelsTests(unittest.TestCase):
         enabled = yaml.safe_load(templar.template(trust_as_template(template)))
         route = enabled['platforms']['webhook']['extra']['routes']['merger-github']
         self.assertEqual(route['profile'], 'merger')
+        host = ROOT / 'templates/hermes-agent/hermes'
+        task, = yaml.safe_load((host / 'ansible/post-config.d/cron-jobs.yml').read_text())
+        job, = [entry['job'] for entry in task['loop'] if entry['profile'] == 'merger'
+                and entry['job']['name'] == route['cron_job']]
+        self.assertIs(job['no_agent'], True)
+        self.assertEqual(job['deliver'], 'local')
+        self.assertEqual(job['schedule'], '*/5 * * * *')
+        self.assertTrue((host / 'templates/app/profiles/merger/scripts' / job['script']).is_file())
         self.assertEqual(route['secret'], 'secret: test')
         self.assertEqual(route['filters'][0], {'field': 'installation.id', 'in': [456]})
         self.assertEqual(route['script'], 'github_webhook.py')

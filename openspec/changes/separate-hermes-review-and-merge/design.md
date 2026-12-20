@@ -14,7 +14,7 @@ Give each role one decision to own. The developer implements authorized work. Th
 
 Configure `merger` alongside the existing profiles with its own App, webhook secret, owner installation mapping and private key. Installation on selected repositories opts them in. Remove `renovate-auto-merge.txt` and all reviewer merge calls. Keep the reviewer at Contents read. Grant the merger repository metadata, checks and statuses read, PR and issue access for reviews, comments and labels, Contents write and Workflows write where required. Never grant branch protection bypass.
 
-Use a deterministic Python route script. A separate service would provide stronger isolation but adds another deployment. Hermes v1.0.7 runs scripts before dispatch and deduplication. Handle signed, admitted deliveries under a per-repository/PR lock, re-fetch state, and emit only `{"__hermes_ignore__":true}` on handled exits. Keep diagnostics off stdout. Ensure exceptions and timeouts cannot dispatch an agent. Record structured decisions directly in rotating profile logs under `/opt/data/profiles/merger/logs/`, since successful stderr is discarded.
+The route script commits a compact trigger to SQLite before returning a queue receipt. Hermes triggers the profile’s script-only cron job asynchronously. Failed admissions return the ignore sentinel. A five-minute fallback drains saved events only. A nonblocking worker lock prevents concurrent drains. Each delivery replaces the pending target with a fresh row ID so completing an older evaluation cannot erase a new event. Preserve per-PR locks, current-state checks and rotating decision logs. A crash before deletion can replay work.
 
 ### Publish one authenticated assessment
 
@@ -37,10 +37,10 @@ Map owners to numeric Renovate bot IDs in Ansible (`agross` 224665047, `GROSSWEB
 ## Risks / Trade-offs
 
 - Shared profile storage → separate identities limit routine privileges but do not guarantee isolation from other shells. Keep secrets out of logs and test effective file access.
-- GitHub can acknowledge missed processing through HTTP 200 → retain diagnostic logs and leave leftover PRs visible. No timer or background sweep.
+- GitHub can acknowledge missed processing through HTTP 200 → retain diagnostic logs and leave leftover PRs visible. Recovery covers only events saved locally.
 - Branches can lag behind main → accept the agreed integration risk when the comparison remains valid and GitHub can rebase. GitHub generates new commit IDs. Never fall back to squash.
 - State can change between the last read and merge → pin the head, serialize local writes and retain GitHub protections. The API cannot atomically pin labels or the base tip.
 
 ## Migration Plan
 
-First replace the draft reviewer merge logic and update the developer and reviewer together. Validate the new handoff without merger credentials. Then provision the separate App and enable selected installations after fixture tests. No historical scan. Legacy reviews cannot authorize a merge. To roll back, suspend the merger installation or disable its route first. Leave outstanding PRs for humans and restore the earlier review contract only with merging disabled.
+First replace the draft reviewer merge logic and update the developer and reviewer together. Validate the new handoff without merger credentials. Then provision the separate App and enable selected installations after fixture tests. No historical scan. Legacy reviews cannot authorize a merge. To roll back, suspend the merger installation or clear its webhook secret and apply both configurations. Leave outstanding PRs for humans and restore the earlier review contract only with merging disabled.

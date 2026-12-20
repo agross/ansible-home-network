@@ -21,6 +21,7 @@ platforms:
 {% if hermes_profile.merger is defined and hermes_profile.merger.github.webhook.secret and hermes_profile.merger.github.app.client_id and hermes_profile.merger.github.app.installation_ids %}
         merger-github:
           profile: merger
+          cron_job: process-merge-queue
           secret: {{ hermes_profile.merger.github.webhook.secret | ansible.builtin.to_json }}
           script: github_webhook.py
           events: [pull_request_review, pull_request, pull_request_review_thread, check_run, check_suite, status]

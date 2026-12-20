@@ -38,7 +38,7 @@ class MergerTests(unittest.TestCase):
         self.sha = self.source.basis['head']
         self.repo = 'agross/project'
         self.config = dict(github_app=dict(app_slug='merger', installation_ids={'agross': 8, 'GROSSWEBER': 9}),
-                           merger=dict(reviewer='reviewer', renovate_ids={'agross': 224665047, 'GROSSWEBER': 225894517}))
+                           merger=dict(enabled=True, reviewer='reviewer', renovate_ids={'agross': 224665047, 'GROSSWEBER': 225894517}))
         self.pr = self.source.pr
         self.pr['head']['repo'] = dict(full_name=self.repo)
         self.pr.update(draft=False, commits=1, base=dict(ref='main', sha='d'*40, repo=dict(default_branch='main')),
@@ -103,17 +103,95 @@ class MergerTests(unittest.TestCase):
         self.assertCountEqual([r['outcome'] for r in records], ['merged', 'ignore', 'ignore'])
         self.assertEqual(records[0]['sha'], self.sha)
 
-    def test_route_never_dispatches_agent(self):
+    def receive(self, event):
         (self.home / 'config.yaml').write_text(json.dumps(self.config))
-        for error in (None, ValueError('secret'), subprocess.TimeoutExpired('secret', 1)):
-            with patch.object(route, 'dispatch', side_effect=error), patch('sys.stdin', io.StringIO('{}')), patch('sys.stdout', io.StringIO()) as out:
-                route.main()
-                self.assertEqual(json.loads(out.getvalue()), {'__hermes_ignore__': True})
-        self.assertNotIn('secret', (self.home / 'logs/decisions.log').read_text())
-        self.event['installation']['id'] = 9
+        with patch('sys.stdin', io.StringIO(json.dumps(event))), patch('sys.stdout', io.StringIO()) as out:
+            route.main()
+            return json.loads(out.getvalue())
+
+    def test_async_handoff(self):
         with patch.object(route, 'GitHub') as github:
-            route.dispatch(self.event, self.config)
+            github.return_value.side_effect = self.api
+            self.assertEqual(self.receive(self.event), {'queued': True})
             github.assert_not_called()
+            route.drain()
+            self.assertEqual(len(self.writes), 1)
+            route.drain()
+            self.assertEqual(self.reads, 2)
+
+    def test_retry_after_api_timeout_and_stop_after_three_attempts(self):
+        with patch.object(route, 'GitHub') as github:
+            github.return_value.side_effect = self.api
+            github.return_value.verify_identity.side_effect = TimeoutError('secret')
+            self.receive(self.event)
+            for _ in range(4):
+                route.drain()
+            self.assertEqual(github.call_count, 3)
+            log = (self.home / 'logs/decisions.log').read_text()
+            self.assertIn('exhausted', log)
+            self.assertNotIn('secret', log)
+            github.return_value.verify_identity.side_effect = None
+            self.receive(self.event)
+            route.drain()
+            self.assertEqual(len(self.writes), 1)
+
+    def test_ci_delivery_during_worker_survives_completion(self):
+        ci = dict(repository=self.event['repository'], installation=dict(id=8),
+                  check_run=dict(head_sha=self.sha))
+        with patch.object(route, 'GitHub') as github:
+            github.return_value.side_effect = self.api
+            self.receive(ci)
+            self.receive(ci)
+            self.change = lambda: self.receive(ci)
+            route.drain()
+            self.assertEqual(self.reads, 2)
+            route.drain()
+            self.assertEqual(github.call_count, 2)
+            self.assertEqual(len(self.writes), 1)
+
+    def test_worker_killed_mid_request_has_bounded_attempts(self):
+        self.receive(self.event)
+        with patch.object(route, 'GitHub') as github:
+            github.return_value.verify_identity.side_effect = SystemExit
+            for _ in range(3):
+                with self.assertRaises(SystemExit):
+                    route.drain()
+            route.drain()
+            self.assertEqual(github.call_count, 3)
+        self.assertIn('exhausted', (self.home / 'logs/decisions.log').read_text())
+
+    def test_retry_incomplete_graphql_response(self):
+        self.receive(self.event)
+        with patch.object(route, 'GitHub') as github:
+            github.return_value.side_effect = lambda path, *args, **kwargs: (
+                {'errors': [{'message': 'unavailable'}]} if path == 'graphql'
+                else self.api(path, *args, **kwargs))
+            route.drain()
+            self.assertFalse(self.writes)
+            github.return_value.side_effect = self.api
+            route.drain()
+            self.assertEqual(len(self.writes), 1)
+
+    def test_queue_write_failure_stops_dispatch(self):
+        (self.home / 'merge-queue.sqlite3').mkdir()
+        self.assertEqual(self.receive(self.event), {'__hermes_ignore__': True})
+        self.assertIn('admission-failed', (self.home / 'logs/decisions.log').read_text())
+        (self.home / 'logs').rename(self.home / 'old-logs')
+        (self.home / 'logs').touch()
+        self.assertEqual(self.receive(self.event), {'__hermes_ignore__': True})
+
+    def test_disabling_route_stops_saved_work(self):
+        self.receive(self.event)
+        self.config['merger']['enabled'] = False
+        (self.home / 'config.yaml').write_text(json.dumps(self.config))
+        with patch.object(route, 'GitHub') as github:
+            route.drain()
+            github.assert_not_called()
+
+    def test_invalid_delivery_stops_dispatch(self):
+        bad_sha = dict(repository=self.event['repository'], installation=dict(id=8), sha='a'*41)
+        for event in ({}, bad_sha, dict(self.event, installation=dict(id=9))):
+            self.assertEqual(self.receive(event), {'__hermes_ignore__': True})
 
     def test_wrong_profile_never_writes(self):
         with patch.object(subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, '{"app":{"slug":"developer"}}')) as call:

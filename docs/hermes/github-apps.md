@@ -90,8 +90,21 @@ identity verification fails, stop without falling back to a personal token.
 
 Inspect `/opt/data/profiles/merger/logs/decisions.log` in the container or
 `/data/hermes-agent/app/profiles/merger/logs/decisions.log` on the host.
-HTTP 200 can mean ignored or timed out. Redeliver a relevant event to retry.
-There is no scheduled sweep, agent session or repository decision file.
+The receiver saves only the installation ID, repository and PR number or CI
+SHA in the merger profile's `merge-queue.sqlite3`. HTTP 202 means Hermes
+scheduled the script-only `process-merge-queue` job. Check the decision log
+for completion. HTTP 200 can mean ignored or failed admission. Investigate
+`admission-failed` and redeliver the event after fixing storage.
+
+Ansible provisions the job in post-configuration. Check it with
+`hermes --profile merger cron list` in the container. Every five minutes
+the same job recovers pending work after overlapping triggers or restarts.
+It never scans GitHub for missed events. Duplicate pending targets collapse
+into one fresh evaluation. Transient errors get up to three attempts.
+Redeliver a relevant event after `exhausted` or a missed webhook.
+Disabling the route via its secret also disables queued decisions once the
+profile configuration updates. Suspend the App to stop in-flight access.
+
 To roll back, suspend the installation first or disable the route by clearing
 its installation mapping. Revoke the key when retiring the App. Keep merging
 disabled before reverting the review format.

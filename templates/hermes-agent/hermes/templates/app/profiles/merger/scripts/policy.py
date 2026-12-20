@@ -78,7 +78,7 @@ class Merger:
             result = self.api('graphql', 'POST', dict(query=query, variables=dict(
                 owner=owner, name=name, number=self.number, after=after)))
             if result.get('errors'):
-                raise ValueError('incomplete threads')
+                raise RuntimeError('incomplete threads')
             page = result['data']['repository']['pullRequest']['reviewThreads']
             if any(node['isResolved'] is not True for node in page['nodes']):
                 return True

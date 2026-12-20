@@ -42,6 +42,14 @@
     stdin: "{{ item.job | ansible.builtin.to_json }}"
   # Only listed jobs are managed. Preserve other jobs and manual pauses.
   loop:
+    - profile: merger
+      job:
+        name: process-merge-queue
+        schedule: '*/5 * * * *'
+        script: process_merge_queue.py
+        no_agent: true
+        deliver: local
+
     - profile: reviewer
       job:
         name: rechnungen-consistency

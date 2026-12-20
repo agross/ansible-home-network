@@ -6,6 +6,16 @@ github_app:
   installation_ids: {{ hermes_profile.merger.github.app.installation_ids | ansible.builtin.to_json }}
   private_key_path: /opt/data/profiles/merger/github-app.pem
 
+cron:
+  script_timeout_seconds: 300
+
 merger:
+  enabled: {{
+    (
+      hermes_profile.merger.github.webhook.secret and
+      hermes_profile.merger.github.app.client_id and
+      hermes_profile.merger.github.app.installation_ids
+    ) is ansible.builtin.truthy
+  }}
   reviewer: {{ hermes_profile.reviewer.github.app.slug }}
   renovate_ids: {{ hermes_profile.merger.renovate_ids | ansible.builtin.to_json }}
