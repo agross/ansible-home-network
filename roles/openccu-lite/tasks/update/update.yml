@@ -58,6 +58,9 @@
   ansible.builtin.uri:
     url: "{{ openccu_lite_update_url }}/install"
     method: POST
+    body_format: json
+    body:
+      hmsl: "2.0"
   register: openccu_lite_install
   no_log: true
   failed_when: >-
