@@ -5,6 +5,8 @@
 ### Requirement: Assess Renovate releases
 The reviewer SHALL read publisher notes or changelogs across every intervening release, including patches, image packaging and bundled projects. It SHALL follow advisories and migration guides, inspect pinned usage and bundled edits, and report only relevant risks. It SHALL rate breakage likelihood separately from security urgency and identify missing evidence without claiming a clean verdict.
 
+The reviewer SHALL reassess incomplete holds when Renovate adds or changes release notes.
+
 #### Scenario: Runtime incompatibility
 - **WHEN** a published package requires a runtime unavailable on a supported host
 - **THEN** report the affected deployment and corrective action even if the package resolves
@@ -16,6 +18,20 @@ The reviewer SHALL read publisher notes or changelogs across every intervening r
 #### Scenario: Missing intermediate notes
 - **WHEN** the reviewer cannot establish coverage across the range
 - **THEN** identify the gap, recommend holding, request human assessment and avoid inflating the risk solely because evidence is missing
+
+#### Scenario: Release published after the first review
+- **WHEN** an open, non-draft Renovate PR receives a bot-authored body edit adding release notes after an incomplete hold
+- **THEN** re-fetch the PR, reassess the release range and update the one matching review, its receipt, labels and reaction
+- **AND** clear the reviewer's own `needs-human` after a complete low-risk merge recommendation with no breaking change or manual work, before removing `in-review`
+- **AND** retain the hold for other outcomes and preserve human, merger or unattributed labels even on replay
+
+#### Scenario: Repeated or irrelevant edit
+- **WHEN** the delivery repeats, only formatting or unrelated text changes, another actor edits the PR, or the verdict already has complete evidence
+- **THEN** do not reassess or publish a duplicate
+
+#### Scenario: Evidence changes during reassessment
+- **WHEN** release notes change between inspection and publication
+- **THEN** reject the stale plan and require inspection of the current notes
 
 ### Requirement: Hand off review results
 The reviewer SHALL retain `in-review` for outstanding corrections and preserve delegation. Without verified developer origin or designation it SHALL add `needs-human` and explain manual delegation for outstanding corrections. For clean code PRs it SHALL remove `in-review` from the PR and identifiable original issue and set `needs-human` on the PR. Clean Renovate reviews SHALL leave human disposition to the merger and preserve existing vetoes.

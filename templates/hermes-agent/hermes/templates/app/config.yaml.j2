@@ -158,6 +158,13 @@ platforms:
                       equals: pull_request
                     - field: action
                       in: [opened, reopened, ready_for_review, synchronize]
+                - all:
+                    - field: event
+                      equals: pull_request
+                    - field: action
+                      equals: edited
+                    - field: sender.id
+                      in: {{ (hermes_profile.merger.renovate_ids | default({})).values() | map('int') | list | ansible.builtin.to_json }}
           coalesce:
             key: "{repository.full_name}#{number}"
             window_seconds: 45

@@ -27,7 +27,8 @@ python3 "<skill-root>/scripts/review_round.py" inspect --repo OWNER/REPO --numbe
 The raw inspection includes the complete PR body, which can be very large. For
 routine basis/state readback, pipe it through a local JSON parser that retains
 `status`, `basis`, PR state/draft, `head.sha`, label names, thread count, and
-`existing`; project nested objects to these scalar fields instead of serializing
+`refresh_id` and `existing`. Preserve every field in `basis`, including the
+optional release notes digest. Project nested objects to these scalar fields instead of serializing
 an entire `head` or `user` object. Keep the original response available only when
 its body or thread details must be assessed. Do not let an oversized untrusted PR
 body or nested API object obscure the helper status or pinned basis in terminal

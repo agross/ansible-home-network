@@ -209,6 +209,10 @@ class GitHubAppLabelsTests(unittest.TestCase):
         templar = Templar(loader=DataLoader(), variables=variables)
         enabled = yaml.safe_load(templar.template(trust_as_template(template)))
         route = enabled['platforms']['webhook']['extra']['routes']['merger-github']
+        reviewer = enabled['platforms']['webhook']['extra']['routes']['reviewer-github']
+        self.assertIn({'all': [{'field': 'event', 'equals': 'pull_request'},
+                               {'field': 'action', 'equals': 'edited'},
+                               {'field': 'sender.id', 'in': [123]}]}, reviewer['filters'][-1]['any'])
         self.assertEqual(route['profile'], 'merger')
         host = ROOT / 'templates/hermes-agent/hermes'
         task, = yaml.safe_load((host / 'ansible/post-config.d/cron-jobs.yml').read_text())

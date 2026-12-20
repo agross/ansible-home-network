@@ -197,6 +197,13 @@ def api(state, endpoint, method, data):
         result = [{"filename": "app.py", "status": "modified", "patch": patch}]
         transition_after_scan(state)
         return result
+    if path.startswith('pulls/42/reviews/') and method == 'PUT':
+        review = next(r for r in state['reviews'] if str(r['id']) == path.split('/')[-1])
+        assert review['user'] == BOT and set(data) == {'body'}
+        review['body'] = data['body']
+        record(state, 'update_review', review_id=review['id'])
+        save(state)
+        return review
     if path == "pulls/42/reviews":
         if method == "POST":
             state["publication_attempts"] += 1
@@ -219,6 +226,8 @@ def api(state, endpoint, method, data):
     if path.startswith("pulls/42/reviews/"):
         record(state, "read_reviews")
         return next(item for item in state["reviews"] if str(item["id"]) == path.split("/")[-1])
+    if path == 'issues/42/events' and method == 'GET':
+        return state.get('label_events', [])
     if path.startswith('issues/42/labels') and method in ('POST', 'DELETE'):
         from urllib.parse import unquote
         labels = set(state['labels'])
@@ -226,6 +235,9 @@ def api(state, endpoint, method, data):
             labels.update(data['labels'])
         else:
             labels.remove(unquote(path.split('/')[-1]))
+        for name in sorted(labels.symmetric_difference(state['labels'])):
+            state.setdefault('label_events', []).append(dict(actor=BOT, label=dict(name=name),
+                event='labeled' if name in labels else 'unlabeled'))
         record(state, 'labels', number=42, before=state['labels'], after=sorted(labels))
         state['labels'] = sorted(labels)
         save(state)

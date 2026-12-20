@@ -30,6 +30,7 @@
 
 - [x] 5.1 Replay reviewer output through developer and merger fixtures in both review-first and CI-first order. Verify one eligible merge, no unintended repair and preserved human handoffs.
 - [x] 5.2 Run `python3 -m unittest discover --start-directory tests`, both profile fixture suites, affected Sevro cases and `openspec validate --all --strict`. Record results and separate synthetic coverage from any live checks.
+- [x] 5.3 Exercise late Renovate notes in the reviewer fixture, filter edits and refresh incomplete holds in place. Verify replay, stale plans and veto preservation.
 
 ## Verification
 

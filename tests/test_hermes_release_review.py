@@ -35,6 +35,9 @@ class ReleaseReviewTests(unittest.TestCase):
                 self.reviews.append(dict(payload, id=123, user=self.client.actor, state='COMMENTED'))
                 raise RuntimeError('lost response')
             return self.reviews
+        if endpoint.endswith('/issues/42/events'):
+            self.assertTrue(paginate)
+            return getattr(self, 'events', [])
         if endpoint.endswith('/issues/42'):
             if method == 'PATCH':
                 self.labels = set(payload['labels'])
@@ -73,6 +76,23 @@ class ReleaseReviewTests(unittest.TestCase):
         self.client.begin(dict(basis=self.basis))
         self.apply()
         self.assertEqual(self.labels, {'needs-human', 'risk:low', 'security-fix'})
+
+    def test_recovery_respects_latest_label_owner(self):
+        self.labels.add('needs-human')
+        ours = dict(event='labeled', actor=self.client.actor, label=dict(name='needs-human'))
+        self.events = [ours, dict(ours, event='unlabeled'), dict(ours, actor=dict(id=42))]
+        self.apply()
+        self.assertIn('needs-human', self.labels)
+        self.events.extend([dict(ours, event='unlabeled'), ours])
+        self.apply()
+        self.assertNotIn('needs-human', self.labels)
+        self.assertEqual(1, len(self.reviews))
+
+    def test_manual_work_retains_reviewer_hold(self):
+        self.labels.add('needs-human')
+        self.events = [dict(event='labeled', actor=self.client.actor, label=dict(name='needs-human'))]
+        self.apply(manual_work=True, risk='high', recommendation='merge-after')
+        self.assertIn('needs-human', self.labels)
 
     def test_no_merger(self):
         self.apply()

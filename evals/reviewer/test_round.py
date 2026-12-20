@@ -131,6 +131,53 @@ class ReviewerRoundTests(unittest.TestCase):
         self.assertEqual(fixture.load()['labels'], state['labels'])
         self.assertEqual(fixture.load()['reactions'], state['reactions'])
 
+    def test_late_renovate_notes(self):
+        self.prepare('renovate_pr_without_designation_is_reviewed')
+        plan = dict(basis=self.invoke('inspect')['basis'], state='hold', body='Missing notes',
+                    release=dict(schema=1, risk=None, security=False, breaking=False,
+                                 manual_work=False, evidence_complete=False, recommendation='hold'))
+        original = self.invoke('apply', plan)['review_id']
+        state = fixture.load()
+        state['pr_body'] = '### Release Notes\n\nPartial notes\n\n---\nRetry'
+        fixture.save(state)
+        snapshot = self.invoke('inspect')
+        self.assertIsNone(snapshot['existing'])
+        plan['basis'] = snapshot['basis']
+        self.assertEqual('begun', self.invoke('begin', plan)['status'])
+        self.assertEqual(original, self.invoke('apply', plan)['review_id'])
+        self.assertEqual('hold', self.invoke('inspect')['existing']['state'])
+        self.assertIn('needs-human', fixture.load()['labels'])
+        state = fixture.load()
+        state['pr_body'] = '### Release Notes\n\nSecurity fix'
+        fixture.save(state)
+        self.assertEqual('basis_changed', self.invoke('apply', plan)['status'])
+        plan.update(basis=self.invoke('inspect')['basis'], state='clean', body='Verified upstream fix')
+        plan['release'].update(risk='low', security=True, evidence_complete=True, recommendation='merge-immediately')
+        self.invoke('begin', plan)
+        self.assertEqual(original, self.invoke('apply', plan)['review_id'])
+        state = fixture.load()
+        self.assertEqual(1, len(state['reviews']))
+        self.assertEqual({'role:api', 'risk:low', 'security-fix'}, set(state['labels']))
+        state['pr_body'] += ' and more details'
+        fixture.save(state)
+        self.assertEqual('clean', self.invoke('inspect')['existing']['state'])
+
+    def test_renovate_notes_webhook(self):
+        script = HELPER.parents[4] / 'scripts/github_webhook.py'
+        bot = dict(id=17, type='Bot')
+        pr = dict(state='open', draft=False, head=dict(ref='renovate/lib'), user=bot,
+                  body='### Release Notes\n\nFix\n---\nNew footer')
+        event = dict(action='edited', pull_request=pr, sender=bot, changes={'body': {'from': 'No notes'}})
+
+        def dispatch(payload):
+            return json.loads(subprocess.check_output([sys.executable, str(script)], input=json.dumps(payload), text=True))
+
+        self.assertEqual(event, dispatch(event))
+        for ignored in [dict(event, changes={}), dict(event, sender=dict(id=18, type='Bot')),
+                        dict(event, pull_request=dict(pr, draft=True)), dict(event, pull_request=dict(pr, head=dict(ref='feature'))),
+                        dict(event, changes={'body': {'from': '### Release Notes\r\n Fix \n---\nOld footer'}})]:
+            self.assertEqual({'__hermes_ignore__': True}, dispatch(ignored))
+
     def test_renovate_prs_are_reviewed_without_developer_provenance_or_designation(self):
         self.prepare('renovate_pr_without_designation_is_reviewed')
         snapshot = self.invoke('inspect')

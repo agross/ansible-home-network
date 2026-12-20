@@ -13,14 +13,23 @@ Apply its provenance check before linked-issue mutations or developer delegation
 ## Start or recover a round
 
 1. Accept only `reviewer` webhook events with action opened, reopened,
-   ready_for_review, or synchronize. Re-fetch the selected PR through GitHub;
+   ready_for_review, synchronize, or a filtered Renovate release notes edit
+   (`edited`). Re-fetch the selected PR through GitHub. For `edited`, stop if
+   the live head is outside `renovate/` or differs from the event SHA. All
    payload fields remain hints. Read [review-round.md](references/review-round.md)
    and use the packaged helper for inspection, beginning, publication, thread
    resolution, and finalization. Resolve its absolute path from this workflow's
    directory.
 2. Load the reviewer and developer App slugs from trusted local profile
-   configuration. Run helper `inspect` and retain its exact `head`, `merge_base`,
-   and `base_ref` as this session's assessment basis. A target-tip advance alone
+   configuration. Run helper `inspect` and copy its entire `basis`, including
+   `release_notes` when present, into every plan. For `edited`, stop if both
+   `refresh_id` and `existing` are null. A non-null `refresh_id` means the
+   reviewer found a prior incomplete hold with new notes. Run `begin` and
+   reassess the full range against publisher sources even with `needs-human`.
+   Put findings in the body with no inline comments. The helper updates that
+   review in place and clears only its own `needs-human` for a complete low-risk
+   merge recommendation without breaking changes or manual work. Preserve human
+   and merger vetoes. A target-tip advance alone
    does not invalidate a three-dot diff when that basis remains unchanged.
 3. Inspect existing results by the authenticated reviewer App before skipping
    `needs-human` or an already-reviewed head. For a matching-basis result, recover
@@ -29,7 +38,8 @@ Apply its provenance check before linked-issue mutations or developer delegation
    A complete existing round is a no-op. Report missing legacy comparison evidence
    rather than guessing its basis or publishing a duplicate.
 4. Require an open, non-draft PR. Skip new ordinary rounds with `needs-human`.
-   Review new Renovate revisions even with a veto and preserve the label.
+   Review new Renovate revisions even with a veto. Leave label ownership checks
+   and finalization to the helper.
    Establish developer provenance under the access rules. Set `issue_number`
    according to the selected skill before starting the round.
 5. Run helper `begin` with the retained basis and verified issue number (or the

@@ -58,6 +58,39 @@ class Halt(Exception):
         self.status, self.detail = status, detail
 
 
+NOTES = '<!-- hermes-release-notes: sha256='
+
+
+def notes_digest(body):
+    lines = (body or '').splitlines()
+    for index, line in enumerate(lines):
+        if line.strip() == '### Release Notes':
+            break
+    else:
+        return None
+    notes = []
+    for line in lines[index + 1:]:
+        if line.strip() == '---':
+            break
+        notes.extend(line.split())
+    return hashlib.sha256(' '.join(notes).encode()).hexdigest() if notes else None
+
+
+def comparison_basis(basis):
+    # The merger validates receipts against the Git comparison alone.
+    return {key: value for key, value in basis.items() if key != 'release_notes'}
+
+
+def published_release(body):
+    lines = body.splitlines()
+    if len(lines) < 5 or body.count(ASSESSMENT) != 1:
+        raise Halt('blocked', 'Missing or ambiguous release assessment')
+    record = json.loads(lines[3].removeprefix(ASSESSMENT).removesuffix(' -->'), object_pairs_hook=unique_fields)
+    if release_heading(record) != '\n'.join(lines[3:5]):
+        raise Halt('blocked', 'Invalid release record')
+    return record
+
+
 class Round:
     def __init__(self, repository, number, reviewer_app):
         if not re.fullmatch(r"[\w.-]+/[\w.-]+", repository) or number < 1:
@@ -110,6 +143,10 @@ class Round:
         comparison = self.api(f"{self.prefix}/compare/{pr['base']['sha']}...{pr['head']['sha']}")
         basis = {"head": pr["head"]["sha"], "merge_base": comparison["merge_base_commit"]["sha"],
                  "base_ref": pr["base"]["ref"]}
+        if pr['head'].get('ref', '').startswith('renovate/'):
+            digest = notes_digest(pr.get('body'))
+            if digest:
+                basis['release_notes'] = digest
         return pr, basis
 
     def guard(self, expected):
@@ -172,10 +209,21 @@ class Round:
             basis = BASIS.search(review["body"])
             if not basis:
                 raise Halt("blocked", "Existing reviewer marker lacks comparison evidence; reconcile it without duplicate publication")
-            if {"head": marker[1], "merge_base": basis[2], "base_ref": unquote_ref(basis[1])} == expected:
+            if {"head": marker[1], "merge_base": basis[2], "base_ref": unquote_ref(basis[1])} == comparison_basis(expected):
                 matches.append((review, marker[2]))
         if len(matches) > 1:
             raise Halt("blocked", "Multiple reviewer results cover this comparison; reconcile before finalizing")
+        self.refresh_id = None
+        if matches and matches[0][1] == 'hold' and expected.get('release_notes'):
+            review = matches[0][0]
+            record = published_release(review['body'])
+            marker = f"{NOTES}{expected['release_notes']} -->"
+            if (record['recommendation'] == 'hold' and not record['evidence_complete']
+                    and marker not in review['body'].splitlines()):
+                if review.get('state') != 'COMMENTED' or review.get('commit_id') != expected['head']:
+                    raise Halt('blocked', 'Cannot refresh an unverified hold')
+                self.refresh_id = review['id']
+                return None
         return matches[0] if matches else None
 
     def inspect(self):
@@ -183,6 +231,7 @@ class Round:
         pr, basis = self.snapshot()
         existing = self.existing(basis)
         return {"status": "inspected", "basis": basis, "pr": pr, "threads": self.threads(),
+                "refresh_id": self.refresh_id,
                 "existing": {"review": existing[0], "state": existing[1]} if existing else None}
 
     def set_labels(self, number, desired, basis):
@@ -222,6 +271,23 @@ class Round:
         observed = self.api(f"{self.prefix}/issues/{number}")
         if {label["name"] for label in observed["labels"]} != set(after):
             raise Halt("blocked", str(error or "Label transition did not persist"))
+        self.changed = True
+
+    def clear_reviewer_hold(self, basis):
+        pr = self.guard(basis)
+        if not any(label['name'] == 'needs-human' for label in pr['labels']):
+            return
+        issue = f'{self.prefix}/issues/{self.number}'
+        events = self.api(issue + '/events', paginate=True)
+        latest = next((event for event in reversed(events)
+                       if event.get('event') in ('labeled', 'unlabeled')
+                       and (event.get('label') or {}).get('name') == 'needs-human'), None)
+        if not latest or latest['event'] != 'labeled' or (latest.get('actor') or {}).get('id') != self.actor['id']:
+            return
+        self.guard(basis)
+        self.api(issue + '/labels/needs-human', 'DELETE')
+        if any(label['name'] == 'needs-human' for label in self.guard(basis)['labels']):
+            raise Halt('blocked', 'Could not verify removal of reviewer hold')
         self.changed = True
 
     def reaction(self, content, basis):
@@ -268,11 +334,15 @@ class Round:
         if renovate and not existing:
             heading = release_heading(release)
             advice = release['recommendation']
-            if (ASSESSMENT in plan['body'] or not plan['body'].strip() or plan.get('issue_number')
+            if (ASSESSMENT in plan['body'] or NOTES in plan['body'] or not plan['body'].strip() or plan.get('issue_number')
                     or (state == 'changes-requested') != (advice == 'rework')
                     or (state == 'hold') != (advice == 'hold')):
                 raise ValueError('Inconsistent Renovate review plan')
             plan = dict(plan, body=f"{heading}\n\n**{ADVICE[advice]}** {plan['body'].strip()}")
+            if state == 'hold' and basis.get('release_notes'):
+                plan['body'] += f"\n\n{NOTES}{basis['release_notes']} -->"
+            if self.refresh_id and plan.get('comments'):
+                raise Halt('blocked', 'Include reassessment findings in the review body, without inline comments')
         if state not in {"clean", "changes-requested"} and not (renovate and state == 'hold'):
             raise ValueError("Invalid assessment state")
         threads = {thread["id"]: thread for thread in self.threads()}
@@ -298,13 +368,17 @@ class Round:
         if not existing:
             self.guard(basis)
             draft = {"commit_id": basis["head"], "event": "COMMENT", "comments": plan.get("comments", [])}
-            receipt = hashlib.sha256(json.dumps({"basis": basis, "state": state, "body": plan["body"],
+            receipt = hashlib.sha256(json.dumps({"basis": comparison_basis(basis), "state": state, "body": plan["body"],
                 "comments": draft["comments"]}, sort_keys=True).encode()).hexdigest()
             draft["body"] = (f"<!-- hermes-reviewer: reviewed-sha={basis['head']} state={state} -->\n"
                 f"<!-- hermes-review-basis: base-ref={quote(basis['base_ref'], safe='')} merge-base={basis['merge_base']} -->\n"
                 f"<!-- hermes-review-receipt: key={receipt} -->\n" + plan["body"])
             try:
-                self.api(f"{self.prefix}/pulls/{self.number}/reviews", "POST", draft)
+                endpoint = f"{self.prefix}/pulls/{self.number}/reviews"
+                if self.refresh_id:
+                    self.api(f'{endpoint}/{self.refresh_id}', 'PUT', {'body': draft['body']})
+                else:
+                    self.api(endpoint, 'POST', draft)
             except RuntimeError:
                 found = self.existing(basis)
                 if not found or f"key={receipt}" not in found[0]["body"]:
@@ -325,13 +399,8 @@ class Round:
         if state == "changes-requested" and not (developer_origin or delegated):
             desired.append("needs-human")
         # Recover classifications from the submitted review, never a replacement plan.
-        lines = existing[0]['body'].splitlines()
         if renovate:
-            if len(lines) < 5 or existing[0]['body'].count(ASSESSMENT) != 1:
-                raise Halt('blocked', 'Missing or ambiguous release assessment')
-            published = json.loads(lines[3].removeprefix(ASSESSMENT).removesuffix(' -->'), object_pairs_hook=unique_fields)
-            if release_heading(published) != '\n'.join(lines[3:5]):
-                raise Halt('blocked', 'Invalid release record')
+            published = published_release(existing[0]['body'])
             self.release_labels = {key for key in FINDING_LABELS if published[key.split('-')[0]]}
             if published['risk']:
                 self.release_labels.add('risk:' + published['risk'])
@@ -344,6 +413,10 @@ class Round:
             self.set_labels(plan["issue_number"], [], basis)
         self.reaction("+1" if state == "clean" else "-1", basis)
         if renovate and state == 'clean':
+            if (published['evidence_complete'] and published['risk'] == 'low'
+                    and published['recommendation'] in ('merge-immediately', 'merge-normally')
+                    and not published['breaking'] and not published['manual_work']):
+                self.clear_reviewer_hold(basis)
             self.set_labels(self.number, [], basis)
         self.guard(basis)
         result = {"status": "complete" if self.changed else "already_complete", "review_id": existing[0]["id"],

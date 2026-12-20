@@ -123,7 +123,7 @@ and Hermes filters its actions. A dash means leave the subscription off.
 | --- | --- | --- | --- |
 | Issues (`issues`) | `labeled` with `ready-for-agent` | — | — |
 | Issue comment (`issue_comment`) | `created` by a human | — | — |
-| Pull request (`pull_request`) | `labeled` with `ready-for-agent` | `opened`, `reopened`, `ready_for_review`, `synchronize` | `unlabeled` for `in-review` or `needs-human` |
+| Pull request (`pull_request`) | `labeled` with `ready-for-agent` | `opened`, `reopened`, `ready_for_review`, `synchronize`, `edited` for Renovate release notes | `unlabeled` for `in-review` or `needs-human` |
 | Pull request review (`pull_request_review`) | `submitted` | — | `submitted`, `dismissed` |
 | Pull request review thread (`pull_request_review_thread`) | — | — | `resolved` |
 | Check run (`check_run`) | — | — | `completed` |
@@ -140,6 +140,14 @@ and Hermes filters its actions. A dash means leave the subscription off.
   heads. A submitted review alone grants no repair authority.
 - **Reviewer** fetches the PR and selects release review for `renovate/` heads
   and code review otherwise. Pushing a new head triggers `synchronize`.
+  For `edited`, the sender must be a configured Renovate bot and the PR author.
+  When the `### Release Notes` section appears or changes, the reviewer can
+  update its incomplete hold in place on the same comparison. Whitespace and
+  footer edits do not count. To process an edit made before rollout, redeliver
+  that `pull_request.edited` event to the reviewer after deployment. A complete
+  low-risk merge recommendation without breaking changes or manual work clears
+  `needs-human` only if the latest label event identifies the reviewer as its
+  owner. Other outcomes retain the hold. Human and merger vetoes remain intact.
   A repeated delivery for the same assessed comparison resumes finalization
   without publishing another review.
 - **Merger** runs a script without an agent session. A submitted review can
