@@ -1,0 +1,4 @@
+# Round each shaping rate down to whole Mbit/s after applying the allowance.
+pppoe_cake_bandwidth:
+  ingress: "{{ pppoe.bandwidth.ingress.contract_mbps * (100 + pppoe.bandwidth.ingress.allowance_percent) // 100 }}M"
+  egress: "{{ pppoe.bandwidth.egress.contract_mbps * (100 + pppoe.bandwidth.egress.allowance_percent) // 100 }}M"

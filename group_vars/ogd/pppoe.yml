@@ -2,11 +2,23 @@ pppoe:
   username: "{{ vault_pppoe_username }}"
   password: "{{ vault_pppoe_password }}"
   cake:
-    # Estimate Ethernet + PPPoE + VLAN tag + one GPON GEM header per frame.
-    overhead: "{{ 18 + 8 + 4 + 5 }}"
-    # Minimum Ethernet frame + one GPON GEM header.
-    mpu: "{{ 64 + 5 }}"
+    # Model the measured Telekom rate limits in each direction.
+    ingress:
+      # Downloads tracked 170 Mbit/s with 34 bytes added per IP packet.
+      overhead: 34
+      # Small packets counted as at least 64 bytes including overhead.
+      mpu: 64
+    egress:
+      # Uploads tracked IP bytes alone, down to 28-byte UDP packets.
+      overhead: 0
+      # Use the minimum IPv4 header size to clear the previous MPU without padding.
+      mpu: 20
     compensation: none
   bandwidth:
-    ingress: 150M
-    egress: 75M
+    # Leave headroom below the measured 170 Mbit/s down and 86 Mbit/s up.
+    ingress:
+      contract_mbps: 150
+      allowance_percent: 8
+    egress:
+      contract_mbps: 75
+      allowance_percent: 10

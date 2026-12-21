@@ -8,5 +8,9 @@ pppoe:
     mpu: "{{ 64 + 4 }}"
     compensation: ptm
   bandwidth:
-    ingress: 250M
-    egress: 40M
+    ingress:
+      contract_mbps: 250
+      allowance_percent: 10
+    egress:
+      contract_mbps: 40
+      allowance_percent: 10

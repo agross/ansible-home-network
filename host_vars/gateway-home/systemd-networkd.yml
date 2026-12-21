@@ -190,7 +190,7 @@ systemd_networkd_network:
         #
         # https://www.bufferbloat.net/projects/codel/wiki/CakeRecipes/
         # https://openwrt.org/docs/guide-user/network/traffic-shaping/sqm-details
-        - Bandwidth: "{{ pppoe.bandwidth.egress }}"
+        - Bandwidth: "{{ pppoe_cake_bandwidth.egress }}"
         - OverheadBytes: "{{ pppoe.cake.overhead }}"
         - MPUBytes: "{{ pppoe.cake.mpu }}"
         - CompensationMode: "{{ pppoe.cake.compensation }}"
@@ -211,7 +211,7 @@ systemd_networkd_network:
     # Ingress qdisc. Needs to be configured by adding a tc filter in
     # /etc/ppp/ip-up.d/.
     - CAKE:
-        - Bandwidth: "{{ pppoe.bandwidth.ingress }}"
+        - Bandwidth: "{{ pppoe_cake_bandwidth.ingress }}"
         - OverheadBytes: "{{ pppoe.cake.overhead }}"
         - MPUBytes: "{{ pppoe.cake.mpu }}"
         - CompensationMode: "{{ pppoe.cake.compensation }}"
