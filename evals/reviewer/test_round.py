@@ -1,5 +1,7 @@
 """Execute the packaged reviewer helper against the fake forge."""
 
+import copy
+import importlib.util
 import fcntl
 import hashlib
 import json
@@ -9,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import Mock
 
 import extension
 import fixture
@@ -130,6 +133,65 @@ class ReviewerRoundTests(unittest.TestCase):
         self.assertEqual(self.invoke('inspect')['status'], 'blocked')
         self.assertEqual(fixture.load()['labels'], state['labels'])
         self.assertEqual(fixture.load()['reactions'], state['reactions'])
+
+    def test_rebased_incomplete_hold_deduplicates_only_verified_unchanged_evidence(self):
+        spec = importlib.util.spec_from_file_location('review_round', HELPER)
+        helper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(helper)
+        release = dict(schema=1, risk=None, security=False, breaking=False,
+                       manual_work=False, evidence_complete=False, recommendation='hold')
+        body = ('<!-- hermes-reviewer: reviewed-sha=' + 'a' * 40 + ' state=hold -->\n'
+                '<!-- hermes-review-basis: base-ref=main merge-base=' + 'b' * 40 + ' -->\n'
+                '<!-- hermes-review-receipt: key=old -->\n' + helper.release_heading(release))
+        review = dict(id=1, user=dict(id=20), commit_id='a' * 40, state='COMMENTED', body=body)
+        expected = dict(head='c' * 40, merge_base='d' * 40, base_ref='main')
+        files = [dict(filename='compose.yaml', status='modified', sha='e' * 40,
+                      patch='@@ -1 +1 @@\n-image: old\n+image: new')]
+        for variant in ('unchanged', 'same_notes', 'notes_changed', 'file_changed', 'patch_changed', 'base_changed',
+                        'missing_files', 'truncated_files', 'missing_patch', 'human', 'dismissed',
+                        'wrong_commit', 'latest_clean', 'non_renovate'):
+            with self.subTest(variant=variant):
+                client = helper.Round('example/project', 42, 'reviewer')
+                client.actor = dict(id=20)
+                prior, basis, current = copy.deepcopy(review), dict(expected), copy.deepcopy(files)
+                pr = dict(head=dict(ref='renovate/image'))
+                if variant == 'same_notes':
+                    basis['release_notes'] = 'f' * 64
+                    prior['body'] += '\n\n' + helper.NOTES + basis['release_notes'] + ' -->'
+                elif variant == 'notes_changed':
+                    basis['release_notes'] = 'f' * 64
+                elif variant == 'file_changed':
+                    current[0]['sha'] = 'f' * 40
+                elif variant == 'patch_changed':
+                    current[0]['patch'] += '\n+another update'
+                elif variant == 'base_changed':
+                    basis['base_ref'] = 'release'
+                elif variant == 'missing_files':
+                    current = None
+                elif variant == 'truncated_files':
+                    current *= 300
+                elif variant == 'missing_patch':
+                    current[0].pop('patch')
+                elif variant == 'human':
+                    prior['user']['id'] = 99
+                elif variant == 'dismissed':
+                    prior['state'] = 'DISMISSED'
+                elif variant == 'wrong_commit':
+                    prior['commit_id'] = 'f' * 40
+                elif variant == 'latest_clean':
+                    prior['body'] = prior['body'].replace('state=hold', 'state=clean')
+                elif variant == 'non_renovate':
+                    pr['head']['ref'] = 'feature/image'
+                client.guard = Mock(return_value=pr)
+                client.reviews = Mock(return_value=[prior])
+                client.api = Mock(side_effect=[dict(files=files), dict(files=current)])
+                if variant in ('unchanged', 'same_notes'):
+                    with self.assertRaises(helper.Halt) as halted:
+                        client.existing(basis)
+                    self.assertEqual('unchanged_evidence', halted.exception.status)
+                else:
+                    self.assertIsNone(client.existing(basis))
+                self.assertTrue(all(call.args[1:] == () for call in client.api.call_args_list))
 
     def test_late_renovate_notes(self):
         self.prepare('renovate_pr_without_designation_is_reviewed')

@@ -29,6 +29,13 @@ The reviewer SHALL inspect the complete pinned diff, affected consumers, applica
 ### Requirement: Assess Renovate releases
 The reviewer SHALL check upstream release notes, changelogs and migration guidance across the upgrade range against pinned consumers and bundled changes. It SHALL cite affected behavior and mitigation or identify unresolved evidence before calling an update clean.
 
+#### Scenario: Rebase with unchanged missing release coverage
+- **WHEN** the latest authenticated reviewer result is an incomplete release hold and a Renovate force-push changes the head
+- **AND** the base ref, normalized release notes, complete dependency diff and affected-file contents remain unchanged
+- **THEN** stop silently without another comment or mutations to reviews, labels or reactions
+- **AND** retain the hold without treating the old review as approval of the new head
+- **AND** reassess when evidence changes or cannot be verified completely
+
 #### Scenario: Runtime incompatibility
 - **WHEN** a published package requires a runtime unavailable on a supported host
 - **THEN** report the affected deployment and corrective action even if the package resolves

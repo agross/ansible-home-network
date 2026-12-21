@@ -200,7 +200,8 @@ class Round:
 
     def existing(self, expected):
         matches = []
-        for review in self.reviews():
+        reviews = self.reviews()
+        for review in reviews:
             if (review.get("user") or {}).get("id") != self.actor["id"]:
                 continue
             marker = MARKER.search(review.get("body", ""))
@@ -224,7 +225,50 @@ class Round:
                     raise Halt('blocked', 'Cannot refresh an unverified hold')
                 self.refresh_id = review['id']
                 return None
+        if not matches:
+            self.skip_unchanged_hold(expected, reviews)
         return matches[0] if matches else None
+
+    def skip_unchanged_hold(self, expected, reviews):
+        # Only the latest authenticated result may suppress a new assessment.
+        owned = [review for review in reviews
+                 if (review.get('user') or {}).get('id') == self.actor['id']]
+        if not owned:
+            return
+        review = owned[-1]
+        body = review.get('body', '')
+        marker, basis = MARKER.search(body), BASIS.search(body)
+        if (not marker or not basis or marker[2] != 'hold'
+                or marker[1] == expected['head'] or review.get('state') != 'COMMENTED'
+                or review.get('commit_id') != marker[1]
+                or unquote_ref(basis[1]) != expected['base_ref']):
+            return
+        pr = self.guard(expected)
+        if not pr['head'].get('ref', '').startswith('renovate/'):
+            return
+        release = published_release(body)
+        if release['evidence_complete'] or release['recommendation'] != 'hold':
+            return
+        notes = re.findall(r'^<!-- hermes-release-notes: sha256=([0-9a-f]{64}) -->$', body, re.M)
+        if notes != ([expected['release_notes']] if expected.get('release_notes') else []):
+            return
+
+        def evidence(base, head):
+            comparison = self.api(f'{self.prefix}/compare/{base}...{head}')
+            files = comparison.get('files')
+            # GitHub compare caps files at 300. Missing evidence must never deduplicate.
+            if not files or len(files) >= 300:
+                return None
+            fields = ('filename', 'previous_filename', 'status', 'sha', 'patch')
+            if any(not item.get('sha') or not item.get('patch') for item in files):
+                return None
+            return sorted([tuple(item.get(key, '') for key in fields) for item in files])
+
+        previous = evidence(basis[2], marker[1])
+        current = evidence(expected['merge_base'], expected['head'])
+        if previous is not None and previous == current:
+            self.guard(expected)
+            raise Halt('unchanged_evidence', 'Incomplete release evidence and affected files are unchanged; retain the prior hold without publishing or approving the new head')
 
     def inspect(self):
         self.identity()
