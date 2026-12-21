@@ -204,6 +204,9 @@ go2rtc:
       - api
       # - debug
 
+      # go2rtc v1.11.0 routes ffmpeg sources through exec internally.
+      # Required for H.264 live transcoding; restrict executables below.
+      - exec
       - ffmpeg
       - mp4
       - rtsp
@@ -215,6 +218,11 @@ go2rtc:
     password: {{ frigate_go2rtc_api_password | ansible.builtin.mandatory }}
     # localhost access from Frigate is OK without auth.
     local_auth: false
+
+  # Allow only Frigate's FFmpeg binary, not arbitrary executables.
+  exec:
+    allow_paths:
+      - /usr/lib/ffmpeg/8.0/bin/ffmpeg
 
   # https://github.com/AlexxIT/go2rtc/issues/1368#issuecomment-2467363295
   ffmpeg:
