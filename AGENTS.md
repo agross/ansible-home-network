@@ -7,6 +7,13 @@ running in my networks at the `home` and `OGD` sites.
 
 Run `bootstrap` after checkout or when `requirements.yml` changes.
 
+## Commit messages
+
+Prefix role-specific commit subjects with the role name followed by a colon,
+e.g., `hermes-agent: skip repeated Renovate holds when review evidence is unchanged`.
+Use plain descriptive subjects without Conventional Commits type prefixes such
+as `feat:` or `fix:`.
+
 ## Verification
 
 For changes to Python code or Ansible templates covered by the Python suite,
