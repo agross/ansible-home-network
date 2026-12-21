@@ -14,7 +14,7 @@
   },
   "overrides": {
     "@fission-ai/openspec": {
-      "skills": "1.11.0"
+      "skills": "1.12.1"
     }
   },
   "engines": {
