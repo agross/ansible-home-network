@@ -22,12 +22,17 @@ Apply its provenance check before linked-issue mutations or developer delegation
    directory.
 2. Load the reviewer and developer App slugs from trusted local profile
    configuration. Run helper `inspect` and copy its entire `basis`, including
-   `release_notes` when present, into every plan. For `edited`, stop if both
-   `refresh_id` and `existing` are null. A non-null `refresh_id` means the
-   reviewer found a prior incomplete hold with new notes. Run `begin` and
-   reassess the full range against publisher sources even with `needs-human`.
-   Put findings in the body with no inline comments. The helper updates that
-   review in place and clears only its own `needs-human` for a complete low-risk
+   `release_notes` when present, into every plan. Stop silently on
+   `unchanged_evidence`. A non-null `refresh_id` means the reviewer found a
+   same-comparison incomplete hold with new notes; reassess it in place.
+   If both `refresh_id` and `existing` are null, start a new round for the current
+   comparison, including for `edited`: a rebase or coalesced synchronize event
+   can leave the prior hold on an older head. Null fields do not mean unchanged
+   evidence. Never rewrite an older-head review as a current-head result.
+   Run `begin` and reassess the full range against publisher sources even with
+   `needs-human`. Put reassessment findings in the body with no inline comments.
+   The helper updates a matching review in place or publishes one for the new
+   comparison, and clears only its own `needs-human` for a complete low-risk
    merge recommendation without breaking changes or manual work. Preserve human
    and merger vetoes. A target-tip advance alone
    does not invalidate a three-dot diff when that basis remains unchanged.

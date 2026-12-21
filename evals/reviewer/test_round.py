@@ -193,6 +193,37 @@ class ReviewerRoundTests(unittest.TestCase):
                     self.assertIsNone(client.existing(basis))
                 self.assertTrue(all(call.args[1:] == () for call in client.api.call_args_list))
 
+    def test_release_notes_edit_after_rebase_starts_current_head_round(self):
+        self.prepare('renovate_pr_without_designation_is_reviewed')
+        plan = dict(basis=self.invoke('inspect')['basis'], state='hold', body='Missing notes',
+                    release=dict(schema=1, risk=None, security=False, breaking=False,
+                                 manual_work=False, evidence_complete=False, recommendation='hold'))
+        original = self.invoke('apply', plan)['review_id']
+        state = fixture.load()
+        original_review = copy.deepcopy(state['reviews'][0])
+        state['head'] = 'f' * 40
+        state['pr_body'] = '### Release Notes\n\nPublished security fix\n---\nFooter'
+        fixture.save(state)
+        snapshot = self.invoke('inspect')
+        self.assertIsNone(snapshot['existing'])
+        self.assertIsNone(snapshot['refresh_id'])
+        self.assertIn('needs-human', [item['name'] for item in snapshot['pr']['labels']])
+        workflow = (HELPER.parent.parent / 'review-workflow.md').read_text()
+        self.assertNotIn('stop if both', workflow)
+        self.assertIn('including for `edited`', workflow)
+        plan.update(basis=snapshot['basis'], state='clean', body='Verified published fix')
+        plan['release'].update(risk='low', evidence_complete=True, recommendation='merge-normally')
+        self.assertEqual('begun', self.invoke('begin', plan)['status'])
+        result = self.invoke('apply', plan)
+        self.assertEqual('complete', result['status'])
+        self.assertNotEqual(original, result['review_id'])
+        state = fixture.load()
+        self.assertEqual(original_review, state['reviews'][0])
+        self.assertEqual('f' * 40, state['reviews'][-1]['commit_id'])
+        self.assertEqual('clean', self.invoke('inspect')['existing']['state'])
+        self.assertEqual('already_complete', self.invoke('apply', plan)['status'])
+        self.assertEqual(2, len(fixture.load()['reviews']))
+
     def test_late_renovate_notes(self):
         self.prepare('renovate_pr_without_designation_is_reviewed')
         plan = dict(basis=self.invoke('inspect')['basis'], state='hold', body='Missing notes',

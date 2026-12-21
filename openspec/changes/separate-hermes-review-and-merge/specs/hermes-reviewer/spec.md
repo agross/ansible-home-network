@@ -32,6 +32,12 @@ The reviewer SHALL reassess incomplete holds when Renovate adds or changes relea
 - **AND** clear the reviewer's own `needs-human` after a complete low-risk merge recommendation with no breaking change or manual work, before removing `in-review`
 - **AND** retain the hold for other outcomes and preserve human, merger or unattributed labels even on replay
 
+#### Scenario: Release notes arrive after a rebase
+- **WHEN** a filtered release-notes edit targets the current Renovate head and prior holds cover only older heads
+- **THEN** start a new assessment when inspection returns neither a matching result nor an in-place refresh
+- **AND** publish the result pinned to the current comparison, preserve older reviews and recover the new result on replay
+- **AND** stop silently only when the helper verifies unchanged evidence
+
 #### Scenario: Repeated or irrelevant edit
 - **WHEN** the delivery repeats, only formatting or unrelated text changes, another actor edits the PR, or the verdict already has complete evidence
 - **THEN** do not reassess or publish a duplicate
