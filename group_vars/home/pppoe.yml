@@ -1,6 +1,12 @@
 pppoe:
   username: "{{ vault_pppoe_username }}"
   password: "{{ vault_pppoe_password }}"
+  cake:
+    # Ethernet + PPPoE + modem VLAN tag + VDSL2 PTM framing.
+    overhead: "{{ 18 + 8 + 4 + 4 }}"
+    # Minimum Ethernet frame + PTM framing before 64/65 encoding.
+    mpu: "{{ 64 + 4 }}"
+    compensation: ptm
   bandwidth:
     ingress: 250M
     egress: 40M

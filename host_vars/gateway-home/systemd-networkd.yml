@@ -191,12 +191,10 @@ systemd_networkd_network:
         # https://www.bufferbloat.net/projects/codel/wiki/CakeRecipes/
         # https://openwrt.org/docs/guide-user/network/traffic-shaping/sqm-details
         - Bandwidth: "{{ pppoe.bandwidth.egress }}"
-        # https://allysmith.uk/vdsl2-overheads
-        # Ethernet + PPPoE + PTM + VLAN tag
-        - OverheadBytes: "{{ 18 + 8 + 4 + 4 }}"
-        # https://forum.openwrt.org/t/150432
-        - MPUBytes: 84
-        - CompensationMode: ptm
+        - OverheadBytes: "{{ pppoe.cake.overhead }}"
+        - MPUBytes: "{{ pppoe.cake.mpu }}"
+        - CompensationMode: "{{ pppoe.cake.compensation }}"
+        - UseRawPacketSize: false
         - AckFilter: true
         - FlowIsolationMode: triple
         - NAT: true
@@ -214,4 +212,8 @@ systemd_networkd_network:
     # /etc/ppp/ip-up.d/.
     - CAKE:
         - Bandwidth: "{{ pppoe.bandwidth.ingress }}"
+        - OverheadBytes: "{{ pppoe.cake.overhead }}"
+        - MPUBytes: "{{ pppoe.cake.mpu }}"
+        - CompensationMode: "{{ pppoe.cake.compensation }}"
+        - UseRawPacketSize: false
         - PriorityQueueingPreset: besteffort

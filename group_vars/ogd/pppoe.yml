@@ -1,6 +1,12 @@
 pppoe:
   username: "{{ vault_pppoe_username }}"
   password: "{{ vault_pppoe_password }}"
+  cake:
+    # Estimate Ethernet + PPPoE + VLAN tag + one GPON GEM header per frame.
+    overhead: "{{ 18 + 8 + 4 + 5 }}"
+    # Minimum Ethernet frame + one GPON GEM header.
+    mpu: "{{ 64 + 5 }}"
+    compensation: none
   bandwidth:
     ingress: 150M
     egress: 75M
