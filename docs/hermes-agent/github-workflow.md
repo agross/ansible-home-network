@@ -32,6 +32,10 @@ App's Issue comment event subscription. The developer route ignores bot comments
 
 ## Verification
 
+The [TLA+ model](tla/README.md) checks coordination between the developer,
+reviewer and merger. It also reproduces races between the last eligibility
+check and the SHA-pinned merge request.
+
 The configured routes and profile instructions cover issue selection, PR
 creation, review submission, findings handoff, and clean handoff. New
 pull requests carry a marker identifying the original issue; the developer
