@@ -29,6 +29,22 @@ jobs:
       - name: Validate OpenSpec
         run: npm run validate:openspec
 
+  model-check:
+    name: TLA+ Model Checking
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+
+    steps:
+      - name: Get latest code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check GitHub workflow with TLC
+        run: bash docs/hermes-agent/tla/check.sh
+
   ansible-lint:
     name: Ansible Lint
     runs-on: ubuntu-latest

@@ -1,6 +1,6 @@
 # Model-checking the Hermes GitHub workflow
 
-Run the same check as [GitHub Actions](../../../.github/workflows/hermes-tla.yaml)
+Run the same check as [the Lint workflow](../../../.github/workflows/lint.yaml)
 from the repository root with Bash, Java 17 or newer, curl and shasum installed.
 
 ```sh
