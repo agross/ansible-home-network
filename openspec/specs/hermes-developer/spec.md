@@ -17,6 +17,21 @@ The developer SHALL use its own GitHub App on configured installations. It SHALL
 - **WHEN** a human-created PR copies the origin marker but lacks designation, or the issue lost its designation
 - **THEN** leave the checkout, labels and reactions unchanged
 
+### Requirement: Handle designated issues and report blockers
+The developer SHALL accept designated reviewer-filed issues of any kind under the same rules as other issues. If authorized issue work needs human input or cannot continue, the developer SHALL comment on the issue with the question or blocker and the action needed to resume.
+
+#### Scenario: Maintainer designates a reviewer-reported bug
+- **WHEN** an authorized human applies `ready-for-agent` to a reviewer-filed bug whose expected behavior and scope are clear from the evidence
+- **THEN** the developer tests and fixes the bug without requiring separate acceptance and exclusion headings
+
+#### Scenario: Issue needs clarification before checkout
+- **WHEN** the report and repository evidence leave two plausible expected outcomes
+- **THEN** the developer asks which outcome is intended in a verified issue comment and retains `ready-for-agent`
+
+#### Scenario: Implementation cannot continue
+- **WHEN** the developer cannot push the implementation branch because the App lacks write access but can still comment
+- **THEN** the developer posts and verifies an issue comment explaining the failed push and the access needed to resume
+
 ### Requirement: Publish verified implementation
 The developer SHALL mark active implementation `implementing`, test behavior changes first, map acceptance criteria to evidence, and publish an issue-linked PR identifying its origin. It SHALL verify the remote branch and open PR match the tested commit and require passing required checks on that head before reporting completion. The reviewer owns `in-review`.
 

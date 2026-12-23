@@ -19,7 +19,9 @@ Select the entry matching the request:
 
 - **Issue designation:** require an `issues` event with action `labeled`, an
   owner-authorized designation label, and that same label still on the selected
-  open issue. Other issues already `implementing` do not change selection.
+  open issue. An authorized human can designate a bot-authored issue. The
+  designation grants authority, not the reporter or any audit marker.
+  Other issues already `implementing` do not change selection.
 - **Issue comment:** require `issue_comment` action `created` on an open issue
   still carrying `ready-for-agent`. Re-fetch the comment by ID; require its author
   to match the event's human sender and current collaborator permission `admin`
@@ -42,10 +44,18 @@ has the `interactive-agent` label, including on manual requests.
 
 For an issue, read its full body and all comments. The authorized designation
 permits implementation within the stated scope without separate approval.
-Reconcile later authorized maintainer decisions with criteria and exclusions;
-concrete decisions may revise product requirements without special override wording.
-Preserve repository and security rules. Ask only for an unresolved observable
-behavior or genuine conflict, acknowledging decisions already supplied.
+Handle reviewer-filed issues of any kind like other designated issues. Derive
+acceptance criteria and exclusions from the report, comments and repository
+evidence when clear, even without separate headings. Reconcile later authorized
+maintainer decisions with criteria and exclusions. Concrete decisions may revise
+product requirements without special override wording. Preserve repository and
+security rules.
+
+At any stage of authorized issue work, including before checkout, post a comment
+on the issue if a question needs human input or you cannot continue. Explain
+what you checked, what remains blocked and the specific decision or action needed.
+Read the comment back and report its URL. If posting or verification fails,
+report the failure. Keep `ready-for-agent` so an authorized reply can resume work.
 
 Before issue checkout, retain designation and set `implementing`; failure blocks
 work. Before an authorized ordinary PR repair, remove and verify absence of `needs-human`.
