@@ -79,6 +79,19 @@ grants survive a crash and cannot authorize a different snapshot. Labels and
 reactions convey information to people. They do not authorize or veto a merge.
 Weak fairness checks progress for stable assessments and eligible merges.
 
+### Timing guarantees
+
+- `EvidenceAtGrant` binds the reviewer's decision to the release evidence
+  available when the grant is issued. A grant alone cannot trigger a merge.
+- `FinalVerification` requires successful CI for the exact pinned head and a
+  grant matching the current comparison and release evidence when the merger
+  confirms submission. A pending rerun blocks confirmation. An observed
+  release notes edit requires reassessment and a matching new grant.
+
+The protocol accepts the risk of a CI rerun or an external release notes
+edit after confirmation. Neither change alters the head SHA. TLC explores
+these orderings without estimating how often they occur.
+
 Five additional probes exercise this design. `NoLabeledSelection` shows that
 a human label can coexist with a selected grant. `NoReassessment` shows a
 new hold on the same head and base while the old grant remains recorded.

@@ -43,11 +43,19 @@ Proposed == /\ Start /\ [][Step]_vars
             /\ WF_vars(Open /\ Dispatch)
             /\ WF_vars(Open /\ CI /\ UNCHANGED <<evidence, grants, selected>>)
 
-Durable == grants \subseteq grants' /\
-           (grants' # grants => CanGrant /\ grants' = grants \cup {Basis})
-Validated == (s.phase # "ready" /\ s'.phase = "ready") =>
-    s.phase = "checked" /\ selected = Basis /\ Allowed
-AuthorizationProtocol == [][Durable /\ Validated]_vars
+\* Each reviewer grant records the release evidence available at issuance.
+EvidenceAtGrant ==
+    /\ grants \subseteq grants'
+    /\ (grants' # grants =>
+          CanGrant /\ grants' = grants \cup {<<s.head, s.base, evidence>>})
+
+\* The merger authorizes submission at Confirm. Check independently of Allowed.
+\* Later CI reruns and external edits are outside this snapshot guarantee.
+FinalVerification == (s.phase # "ready" /\ s'.phase = "ready") =>
+    /\ s.phase = "checked" /\ s.kind = "renovate"
+    /\ s.ci = "success" /\ s.pin = s.head
+    /\ selected \in grants /\ selected = <<s.head, s.base, evidence>>
+AuthorizationProtocol == [][EvidenceAtGrant /\ FinalVerification]_vars
 AuthorizedMerge == s.done = "merged" =>
     /\ s.kind = "renovate" /\ selected \in grants
     /\ selected[1] = s.head /\ selected[2] = s.checkedBase
