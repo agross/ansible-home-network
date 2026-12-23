@@ -24,6 +24,11 @@ samba_shares:
     path: "{{ clear_temp_share_directory }}"
     guest_ok: true
     read_only: false
+    # Guests and authenticated users must be able to edit each other's files.
+    create_mode: '0666'
+    force_create_mode: '0666'
+    directory_mode: '0777'
+    force_directory_mode: '0777'
     permissions:
       owner: 0
       group: 0
