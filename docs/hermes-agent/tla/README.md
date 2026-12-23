@@ -9,9 +9,9 @@ bash docs/hermes-agent/tla/check.sh
 
 Add `--traces` to print the expected counterexamples. The script downloads
 TLC from the pinned TLA+ release, verifies its SHA-256 digest and runs in a
-temporary directory. The first run must exhaust the state space without an
-error. Each subsequent run must violate exactly the named invariant (TLC exit
-code 12). An unexpected success also fails CI.
+temporary directory. Each model must exhaust its state space without an
+error. Its separate trace probes must each violate the named invariant (TLC
+exit code 12). An unexpected success also fails CI.
 
 ## What the model checks
 
@@ -41,7 +41,7 @@ weak fairness for each agent and CI. Continuously enabled work eventually
 runs. Review can finish after a crash, and stable eligibility leads to
 assignment or merge. Human intervention and eventual CI success are optional.
 
-## Reading the five expected traces
+## Reading the five baseline traces
 
 `NoRepairHandoff` and `NoRecoveredMerge` are deliberately false. They show
 that assignment after repair and merge after clearing a CI hold remain
@@ -60,6 +60,33 @@ The modeled server accepts a matching head SHA in all three cases. These
 traces expose limits of the client check. Repository rules could reject the
 write. If the protocol gains a stronger guarantee, move its conjecture into
 `Workflow.cfg` and remove the corresponding expected failure from `check.sh`.
+
+## Proposed Renovate authorization protocol
+
+[Authorization.tla](Authorization.tla) explores a separate design. The deployed
+merger still uses the baseline policy. No branch protection is assumed.
+
+The reviewer can update its assessment in place when release notes change.
+Only the trusted reviewer can issue an immutable grant after a finalized clean
+assessment of a trusted Renovate PR. Each grant identifies the PR (implicit
+in this single-PR model), head SHA, comparison basis and release evidence
+version. The model assumes durable, append-only storage. Editing the same
+GitHub review body alone would not provide that guarantee.
+
+The merger checks provenance, CI and a matching grant twice. A different
+head, comparison basis or evidence version requires a fresh grant. Historical
+grants survive a crash and cannot authorize a different snapshot. Labels and
+reactions convey information to people. They do not authorize or veto a merge.
+Weak fairness checks progress for stable assessments and eligible merges.
+
+Five additional probes exercise this design. `NoLabeledSelection` shows that
+a human label can coexist with a selected grant. `NoReassessment` shows a
+new hold on the same head and base while the old grant remains recorded.
+`GreenAtMerge`, `CurrentBasis` and `CurrentEvidence` demonstrate the remaining
+window after confirmation. The server checks only the SHA. An edit to release
+notes during that window can leave the merged revision authorized against
+older evidence. Immutability preserves the decision history without ensuring
+that evidence is still current at the instant of merge.
 
 ## Bounds and assumptions
 
