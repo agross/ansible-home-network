@@ -9,7 +9,7 @@ cd "$work"
 
 curl --fail --silent --show-error --location --retry 3 --output tla2tools.jar \
   https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar
-printf '%s  tla2tools.jar\n' b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7 |
+printf '%s  tla2tools.jar\n' 146093074e502bcb04763af8c32bb70d29f7ce7bc1a0f1107b139725385dcf89 |
   shasum --algorithm 256 --check
 
 run_tlc() {
