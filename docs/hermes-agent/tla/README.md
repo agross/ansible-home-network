@@ -1,16 +1,19 @@
 # Model-checking the Hermes GitHub workflow
 
 Run the same check as [the Lint workflow](../../../.github/workflows/lint.yaml)
-from the repository root with Bash, Java 17 or newer, curl and shasum installed.
+from the repository root with Bash, Java 17 or newer and curl installed.
 
 ```sh
 bash docs/hermes-agent/tla/check.sh
 ```
 
 Add `--traces` to print the expected counterexamples. The script downloads
-TLC from the pinned TLA+ release, verifies its SHA-256 digest and runs in a
-temporary directory. Each model must exhaust its state space without an
-error. Its separate trace probes must each violate the named invariant (TLC
+TLC from the TLA+ v1.8.0 release and runs it in a temporary directory.
+Upstream [replaces the JAR](https://github.com/tlaplus/tlaplus/issues/1380#issuecomment-4320313201)
+at the same URL, so the build can change between runs.
+
+Each model must exhaust its state space without an error.
+Its separate trace probes must each violate the named invariant (TLC
 exit code 12). An unexpected success also fails CI.
 
 ## What the model checks
