@@ -1,0 +1,14 @@
+[project]
+collections_dir = ".ansible/alai"
+collections = [
+    "ansible.posix==2.2.2",
+    "ansible.utils==6.1.1",
+    "community.docker==5.4.2",
+    "community.general==14.1.0",
+    "community.healthchecksio==2.0.0",
+    "community.proxmox==2.1.0",
+    "devsec.hardening==11.0.0",
+    "hifis.toolkit==7.3.1",
+    "prometheus.prometheus==0.31.0",
+    "vladgh.samba==3.5.12",
+]

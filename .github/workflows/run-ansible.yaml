@@ -74,22 +74,15 @@ jobs:
 
       - uses: actions/cache@v6
         with:
-          path: ~/.ansible
-          # Look to see if there is a cache hit for the corresponding
-          # requirements file.
-          key: ${{ runner.os }}-ansible-galaxy-${{ hashFiles('**/requirements*.yml') }}
+          path: |
+            ~/.ansible/roles
+            .ansible/alai
+          key: ${{ runner.os }}-ansible-${{ hashFiles('bootstrap', 'requirements.yml', 'alai.lock') }}
 
       - name: Install Ansible dependencies
-        # ansible-galaxy role install does not install updates unless `--force`d.
         run: |
-          ansible-galaxy role \
-                         install \
-                         --role-file requirements.yml \
-                         --force
-
-          ansible-galaxy collection \
-                         install \
-                         --requirements-file requirements.yml
+          python -m pip install --requirement .github/requirements.txt
+          ./bootstrap
 
       - name: Gather facts
         run: |

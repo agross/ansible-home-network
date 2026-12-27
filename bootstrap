@@ -2,6 +2,8 @@
 
 set -e
 
+alai sync --locked
+
+# Alai does not support standalone roles.
 # ansible-galaxy role install does not install updates unless `--force`d.
 ansible-galaxy role install --role-file requirements.yml --force "$@"
-ansible-galaxy collection install --requirements-file requirements.yml "$@"

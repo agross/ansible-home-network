@@ -68,6 +68,11 @@ jobs:
       - name: Get latest code
         uses: actions/checkout@v7.0.1
 
+      - name: Install Ansible dependencies
+        run: |
+          python -m pip install --requirement .github/requirements.txt
+          ./bootstrap
+
       - name: Test controller filters
         run: python -m unittest discover --start-directory tests --verbose
 
@@ -82,8 +87,7 @@ jobs:
         uses: ansible/ansible-lint@v26.11.1
         with:
           setup_python: false
-          requirements_file: requirements.yml
-          args: --exclude .ansible .github
+          args: --offline --exclude .ansible .github
         env:
           ANSIBLE_VAULT_IDENTITY_LIST: agross2@.ansible-vault-agross2
 
