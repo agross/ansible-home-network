@@ -80,9 +80,12 @@ request and sends one Telegram photo.
    Use the absolute path returned by the skill. The image must remain under
    `${HERMES_HOME:-~/.hermes}/workspace/state/on-this-day/images/`; never pass a
    temporary or bare `/`-relative path to Telegram. For this game, do not
-   perform an image-content inspection or vision review unless Alex explicitly
+   perform an   image-content inspection or vision review unless Alex explicitly
    requests one. Stop on a generation failure, partial output, or unsupported
-   format; do not automatically retry a paid request. If generation fails, do
+   format; never auto-retry a paid request — a manual retry or regeneration
+   of the round gets Alex's explicit approval first (a direct "probiere es
+   nochmal / versende heute" instruction or a confirmed choice-button answer
+   counts; silence does not). If generation fails, do
    not reveal the event and do not claim that a guessing round exists.
 6. Publish through the runner exactly as
    `python3 ${HERMES_SKILL_DIR}/scripts/on_this_day.py publish --image <absolute-image-path> --image-token <token>`.
@@ -107,6 +110,8 @@ the event, say “richtig”, or congratulate Alex.
 
 **Swallowed generate errors (17.12.2026):** `on_this_day.py` catches all generate failures and prints only `{"status":"error","type":"CalledProcessError","message":"Operation failed; inspect state before retrying."}` — the real cause is never visible in `daily.py` output. Do not attribute it to provider reachability (the cron report "opencode-go nicht erreichbar" for 17.12. was a misattribution; MiniMax actually returned HTTP 422). Diagnose by re-running the embedded image runner manually with the profile `.env` sourced (`MINIMAX_API_KEY`) and full stderr visible. Cause that day: MiniMax safety filter rejected brand/military words ("stormtrooper", "lightsaber") in a cinema-premiere prompt → 422, not billed. Fix: reword `visual_description` neutrally, keep the staged event, write the same text into `selection-*.json`, `event.json image_prompt`, and `prompt-*.txt`, then generate once more. Recurred 18.12.2026 because the selection stage re-introduced the trigger words — `pick_event` now instructs generic descriptions and rejects descriptions containing the safety-trigger list before staging (franchise/brand names, named weapons, violent imagery), so a rejected paid generation attempt should not repeat.
 
+**Flags are decorative noise (29.12.2026):** on the Zukunftsfonds round the rendered flags were wrong and no other clue was visible, making the image unguessable (Alex: "Unerklärbar"). Models invent flag designs when the prompt doesn't specify them, and even specified flags render loosely. Descriptions must never rely on flags, emblems or lettering as the distinguishing clue — a scene has to be readable without them (consistent with the signage/no-text rule). This is a description-quality rule, not an event-specific scene prescription.
+
 **Repair-run narration leaks events:** during an interactive retry, describing the fix in chat ("Event bleibt unverändert: Kino-Premiere 2015") spoils the round before the image is even sent. Event details, years and categories are private until the guess phase — narrate repairs in generic terms only.
 
 **Spoiler guard (lesson learned 2026-09-21):** in interactive manual runs,
@@ -114,9 +119,11 @@ narrating the candidate evaluation in the chat leaks the selected event —
 candidate text is private game state and belongs in tool output only, never in
 a user-visible message. Narrate selection without naming events or years.
 
-Never assume skill-text edits survive: profile skill files (SKILL.md included)
-have gone back to an older version without notice — re-verify any skill edit
-before the next dependent run.
+Live skill-text edits do not survive Ansible applies: profile skill files
+are deployed from `hermes/templates/app/profiles/the-dude/` in Alex's
+ansible-home-network repo. A live SKILL.md edit lasts only until the next
+deploy — re-verify before the next dependent run, and land durable lessons
+as commits in that repo (workflow: see the ansible-config-prs skill).
 
 **Prompt hygiene:** keep the image prompt focused on the scene, not on
 instructions about how to generate it. Text, event names, logos, signs and dates
