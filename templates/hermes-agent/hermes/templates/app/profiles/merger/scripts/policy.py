@@ -109,17 +109,24 @@ class Merger:
             return 'finalizing'
         return None
 
-    def trusted(self, pr):
+    def provenance_blocker(self, pr):
         owners = {name.casefold(): value for name, value in self.config['merger']['renovate_ids'].items()}
         bot = owners.get(self.repo.split('/')[0].casefold())
         if not bot or pr['user']['id'] != bot or pr['user']['type'] != 'Bot':
-            return False
+            return 'provenance'
         commits = self.api(self.pull + '/commits?per_page=100', pages=True)
+        if any((c.get('author') or {}).get('type') == 'User'
+               or ((c.get('committer') or {}).get('type') == 'User' and c['committer']['id'] != 19864447)
+               for c in commits):
+            return 'human-edit'
         # GitHub web-flow (19864447) commits App-authored changes made via the API.
-        return (bool(commits) and len(commits) == pr['commits'] and commits[-1]['sha'] == self.sha
-                and all((c.get('author') or {}).get('id') == bot
-                        and (c.get('committer') or {}).get('id') in (bot, 19864447)
-                        and c['commit'].get('verification', {}).get('verified') is True for c in commits))
+        if not commits or len(commits) != pr['commits'] or commits[-1]['sha'] != self.sha:
+            return 'provenance'
+        if not all((c.get('author') or {}).get('id') == bot
+                   and (c.get('committer') or {}).get('id') in (bot, 19864447)
+                   and c['commit'].get('verification', {}).get('verified') is True for c in commits):
+            return 'provenance'
+        return None
 
     def label_event(self):
         events = [e for e in self.api(self.issue + '/events?per_page=100', pages=True)
@@ -129,6 +136,12 @@ class Merger:
         if events[-1]['actor']['id'] == self.bot(self.config['github_app']['app_slug']):
             return events[-1]['id']
         return None
+
+    def owns_ci_hold(self):
+        if not self.path.exists():
+            return False
+        event = self.label_event()
+        return event and json.loads(self.path.read_text()) == dict(event=event, reason='ci', sha=self.sha)
 
     def hold(self, reason):
         ci = reason.startswith('ci-')
@@ -159,8 +172,13 @@ class Merger:
         if ((pr['head']['repo'] or {}).get('full_name') != self.repo
                 or pr['base']['ref'] != pr['base']['repo']['default_branch'] or pr.get('auto_merge')):
             return 'ignore', 'scope'
-        if not self.trusted(pr):
-            return self.hold('provenance')
+        if 'needs-human' in self.labels and not self.owns_ci_hold():
+            return 'human', 'veto'
+        blocker = self.provenance_blocker(pr)
+        if blocker == 'human-edit':
+            return 'ignore', blocker
+        if blocker:
+            return self.hold(blocker)
         comparison = self.api(f"compare/{pr['base']['sha']}...{self.sha}")
         basis = dict(head=self.sha, merge_base=comparison['merge_base_commit']['sha'], base_ref=pr['base']['ref'])
         reason = self.review(basis)
@@ -176,10 +194,7 @@ class Merger:
         if pr.get('mergeable') is not True or pr.get('rebaseable') is not True:
             return 'wait', 'conflict-or-unknown'
         if 'needs-human' in self.labels:
-            if not self.path.exists():
-                return 'human', 'veto'
-            event = self.label_event()
-            if not event or json.loads(self.path.read_text()) != dict(event=event, reason='ci', sha=self.sha):
+            if not self.owns_ci_hold():
                 return 'human', 'veto'
             self.api(self.issue + '/labels/needs-human', 'DELETE')
             self.path.unlink(missing_ok=True)

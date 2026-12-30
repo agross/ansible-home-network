@@ -238,12 +238,28 @@ class MergerTests(unittest.TestCase):
         self.pr['user']['id'] = 225894517
         self.assertEqual(self.decide()[0], 'merged')
 
+    def test_human_edits_silently_exclude_renovate_pr(self):
+        for field in ('author', 'committer'):
+            with patch.dict(self.commit, {field: dict(id=5, type='User')}):
+                self.assertEqual(self.decide(), ('ignore', 'human-edit'))
+        self.assertFalse(self.writes)
+
+    def test_human_veto_precedes_provenance_across_pushes(self):
+        self.labels.add('needs-human')
+        self.commit['author'] = None
+        for sha in (self.sha, 'e' * 40):
+            self.pr['head']['sha'] = sha
+            self.assertEqual(self.decide(), ('human', 'veto'))
+        self.assertFalse(self.writes)
+
     def test_provenance(self):
         self.commits.insert(0, dict(self.commit, author=dict(id=5)))
         self.pr['commits'] = 2
         self.assertEqual(self.decide()[1], 'provenance')
+        self.labels.remove('needs-human')
         self.commits[0]['author'] = None
         self.assertEqual(self.decide()[1], 'provenance')
+        self.labels.remove('needs-human')
         self.commits.pop(0)
         self.pr['commits'] = 1
         self.commit['commit']['verification']['verified'] = False
@@ -278,6 +294,7 @@ class MergerTests(unittest.TestCase):
         review = self.source.reviews[0]
         for before, after in [('"schema":1', '"schema":true'), ('"schema":1', '"schema":1,"schema":1'),
                               ('merge-immediately', 'hold'), ('base-ref=main', 'base-ref=dev'), ('risk: low', 'risk: high')]:
+            self.labels.discard('needs-human')
             with patch.dict(review, body=review['body'].replace(before, after)):
                 self.assertEqual(self.decide()[1], 'assessment')
         self.assertIn('needs-human', self.labels)
