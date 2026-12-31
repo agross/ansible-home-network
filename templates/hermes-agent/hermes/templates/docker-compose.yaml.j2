@@ -143,11 +143,11 @@ services:
 
       ENVIRONMENT: production
 
-  # Needs manual setup:
-  # anytype auth apikey create mcp
+  # The MCP requires JsonAPI scope for all current and future spaces.
+  # anytype auth apikey create hermes-mcp --all-spaces --read-write
   #
-  # The key needs to be added to the OPENAPI_MCP_HEADERS for anytype-mcp
-  # via the .env file: ANYTYPE_CLI_TOKEN.
+  # Store the key in vault_hermes_profile.the_dude.anytype.api_key.
+  # The profile exports it as ANYTYPE_CLI_TOKEN for OPENAPI_MCP_HEADERS.
   anytype-cli:
     image: anyproto/anytype-cli:v0.5.4
     command:
