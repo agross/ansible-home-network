@@ -48,6 +48,7 @@ services:
       - ./acme:{{ traefik_config_root_dir }}/acme
       - ./conf/traefik.yaml:{{ traefik_config_root_dir }}/traefik.yaml:ro
       - {{ traefik_dynamic_file_configuration }}:{{ traefik_config_root_dir }}/conf.d:ro
+      - ./plugins-local:/plugins-local:ro
     environment:
       - LEGO_DISABLE_CNAME_SUPPORT
       {% if traefik_acme_type == 'inwx' %}
