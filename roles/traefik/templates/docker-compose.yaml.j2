@@ -1,0 +1,66 @@
+networks:
+  web:
+    name: web
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd00:dead:beef::/48
+
+services:
+  socket-proxy:
+    image: wollomatic/socket-proxy:1.14.0
+    network_mode: none
+    read_only: true
+    user: "0:0"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      SP_PROXYSOCKETENDPOINT: /proxy/docker.sock
+      SP_PROXYSOCKETENDPOINTFILEMODE: 0600
+      SP_ALLOWFROM: traefik
+      SP_ALLOW_HEAD: /_ping
+      # A read-only mount still permits API writes. Allow only Docker discovery.
+      SP_ALLOW_GET: (/v[0-9]+[.][0-9]+)?/(_ping|version|containers/json|containers/[a-f0-9]+/json|events)([?].*)?
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro,z
+      - /run/traefik-docker:/proxy:z
+
+  app:
+    image: "{{ traefik_image | ansible.builtin.mandatory }}"
+    container_name: traefik
+    depends_on:
+      - socket-proxy
+    networks:
+      - web
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      - 80:80/tcp
+      - 443:443/tcp
+      - 443:443/udp
+      # Prometheus metrics.
+      - 8080:8080/tcp
+    volumes:
+      - /run/traefik-docker:/var/run:ro,z
+      - /etc/localtime:/etc/localtime:ro
+      - ./acme:{{ traefik_config_root_dir }}/acme
+      - ./conf/traefik.yaml:{{ traefik_config_root_dir }}/traefik.yaml:ro
+      - {{ traefik_dynamic_file_configuration }}:{{ traefik_config_root_dir }}/conf.d:ro
+    environment:
+      - LEGO_DISABLE_CNAME_SUPPORT
+      {% if traefik_acme_type == 'inwx' %}
+      - INWX_USERNAME
+      - INWX_PASSWORD
+      {% elif traefik_acme_type == 'desec' %}
+      - DESEC_TOKEN
+      {% if traefik_lego_propagation_timeout is defined %}
+      - DESEC_PROPAGATION_TIMEOUT
+      {% endif %}
+      {% endif %}
+    healthcheck:
+      test:
+        - CMD
+        - traefik
+        - healthcheck

@@ -19,6 +19,9 @@
         mode: "600"
       conf.d/traefik/dashboard.yaml.j2:
         mode: "600"
+      docker-compose.yaml.j2:
+        when: "{{ traefik_install_method == 'docker' }}"
+        notify_: Reload traefik service
 
 - name: Copy templates for {{ inventory_hostname }}
   ansible.builtin.import_tasks:

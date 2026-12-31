@@ -3,3 +3,12 @@
   ansible.builtin.systemd:
     name: traefik.service
     state: restarted
+  register: traefik_restarted
+
+- name: Reload traefik service
+  when:
+    - traefik_started is not changed
+    - (traefik_restarted | default({})) is not changed
+  ansible.builtin.systemd:
+    name: traefik.service
+    state: reloaded
