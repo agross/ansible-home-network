@@ -1,12 +1,12 @@
 # pull undefined -> skip task
 # pull == false -> skip task
-# pull == true -> policy=missing
+# pull == true -> policy=always
 # pull is string -> policy=string
 - name: Pull docker images
   when: pull is defined and (pull is string or pull | bool)
   community.docker.docker_compose_v2_pull:
     project_src: "{{ directory }}"
-    policy: "{{ pull if pull is string else 'missing' }}"
+    policy: "{{ pull if pull is string else 'always' }}"
     # Pull images regardless of compose profile activation.
     profiles:
       - "*"
