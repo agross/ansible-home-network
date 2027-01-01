@@ -86,15 +86,6 @@
 
     - profile: the-dude
       job:
-        name: kombucha-reminder
-        schedule: '0 9 * * *'
-        deliver: telegram
-        skills:
-          - kombucha-reminder
-        prompt: ''
-
-    - profile: the-dude
-      job:
         name: etf-morning-check
         schedule: '0 8 * * 1-5'
         deliver: telegram
