@@ -1,4 +1,4 @@
 # renovate: github-releases=pdf/zfs_exporter
-zfs_exporter_release_version: v3.0.0
+zfs_exporter_release_version: v3.1.0
 
 zfs_exporter_service: "{{ ansible_role_name }}.service"
